@@ -11,7 +11,7 @@
   "fullscreen",
   "standalone"
  ],
- "orientation": "any",
+ "orientation": "landscape",
  "background_color": "#1a1412",
  "theme_color": "#1a1412",
  "categories": [
@@ -52,11 +52,11 @@
    "label": "한강 위 공중전"
   },
   {
-   "src": "shots/tall.jpg",
-   "sizes": "720x1280",
+   "src": "shots/gear.jpg",
+   "sizes": "1280x720",
    "type": "image/jpeg",
    "form_factor": "narrow",
-   "label": "세로 화면"
+   "label": "기체 강화"
   }
  ]
 }
