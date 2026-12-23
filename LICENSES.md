@@ -2,10 +2,10 @@
 
 ## 지도와 지형
 
-- `data/city.txt`, `data/landmarks.json`, `data/mask.webp`: Overture Maps Foundation과 © OpenStreetMap contributors의 건물·도로·물길 자료를 가공했습니다. 이 파생 데이터는 [Open Database License(ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/)에 따라 쓸 수 있습니다.
+- `data/city.txt`, `data/landmarks.json`, `data/mask.webp`, `data/field.json`, `data/field.webp`: Overture Maps Foundation과 © OpenStreetMap contributors의 건물·도로·물길 자료를 가공했습니다. 이 파생 데이터는 [Open Database License(ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/)에 따라 쓸 수 있습니다.
 - 일부 건물 외곽: Qian Shi 외, *A first high-quality vector data of buildings in East Asian countries based on a comprehensive large-scale mapping framework* (2023), [doi:10.5281/zenodo.8174931](https://doi.org/10.5281/zenodo.8174931), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 좌표를 바꾸고 다른 자료와 합쳤습니다.
 - 건물 높이는 273,289동 가운데 32,882동만 기록된 값이고, 나머지는 추정한 값입니다. 길을 따라 24,485동을 추정해 넣었습니다.
-- `data/sat_near.jpg`, `data/sat_far.jpg`: Contains modified Copernicus Sentinel data 2026 (Sentinel-2).
+- `data/sat_near.jpg`, `data/sat_far.jpg`, `data/field_sat.jpg`: Contains modified Copernicus Sentinel data 2026 (Sentinel-2).
 - 지형: Terrain Tiles(Mapzen). SRTM 등 여러 공개 자료를 합친 것입니다.
 
 ## 음악
