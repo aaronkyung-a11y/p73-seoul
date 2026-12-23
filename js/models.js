@@ -2,7 +2,7 @@
 import * as T from './three.min.js';
 import { Build, PAT, solidMat } from './solid.js';
 import { W, LAYER, makeMat } from './world.js';
-import { buildEagle, SPEC } from './eagle.js'; import { buildFlanker, FS, PAL } from './flanker.js'; import { buildCrane, CR } from './crane.js'; import { buildKit, canard, PART, prep } from './upgrades.js';
+import { buildEagle, SPEC } from './eagle.js'; import { buildFlanker, FS, PAL } from './flanker.js'; import { buildCrane, CR } from './crane.js'; import { buildArm, ASEAT, buildKit, canard, PART, prep } from './upgrades.js';
 const { PANEL, LED, NONE } = PAT;
 const SH = 0xe9e6df, CB = 0x24262a, RD = 0xd8432a, GM = 0x5a5f66;
 export const G = {}; export { SPEC, FS, CR, PART, prep };
@@ -40,6 +40,7 @@ export function buildModels() {
   B = new Build(); B.hex(0x5b5852).mat(.85, .1).box(0, -2.4, 0, 26, 3.4, 11, .98, .96); B.hex(0x7a2f22).mat(.8).box(0, -2.2, 0, 26.2, .8, 11.2); B.hex(0x3a3b38).mat(.8).box(8, 1, 0, 5, 3.2, 7).box(8, 4.2, 0, 3, 2, 4); G.barge = B.geo();
   // --- 유도탄
   B = new Build(); B.hex(0xe8e4da).mat(.4, .2).push(0, 0, 0, 0, -Math.PI / 2).lathe([[.06, -.75], [.09, -.6], [.09, .5], [.05, .75], [.001, .85]], 8).pop(); B.hex(RD).mat(.5); for (let i = 0; i < 4; i++) B.push(0, 0, .6, 0, 0, i * 1.5708).box(.16, -.01, 0, .2, .02, .3).pop(); G.msl = B.geo();
+  B = new Build(); B.hex(0x525a45).mat(.6, .1).push(0, 0, 0, 0, -Math.PI / 2).lathe([[.03, -.7], [.1, -.46], [.13, -.15], [.13, .28], [.085, .54], [.05, .62], [.001, .7]], 12).pop(); B.hex(0xe0b43a).mat(.5).push(0, 0, -.28, 0, -Math.PI / 2).lathe([[.128, -.03], [.135, -.02], [.135, .02], [.128, .03]], 12).pop(); B.hex(0x3f4637).mat(.6); for (let i = 0; i < 4; i++) B.push(0, 0, .55, 0, 0, .785 + i * 1.5708).box(.13, -.01, 0, .2, .02, .26).pop(); G.bomb = B.geo();
   // --- 보스 1: 방패연 모함
   B = shield(62, 80, 11, 4.2); B.hex(0x35343a).mat(.5, .5, 0, PANEL); for (const [x, z] of [[20, -26], [-20, -26], [22, 24], [-22, 24]]) B.push(x, 0, z).lathe([[6, -3.4], [6.4, 0], [6, 3.2], [3.4, 4.4], [.001, 4.5]], 12).pop(); B.hex(0x1b1a1e); for (const s of [1, -1]) B.push(s * 17, -2.6, 2).box(0, -2.2, 0, 7, 3.4, 26, .9, .96).pop(); B.hex(0xff4a2a).mat(.4, 0, .9); for (const s of [1, -1]) for (let i = 0; i < 6; i++) B.push(s * 30.8, 0, -30 + i * 12).box(0, -.3, 0, .5, .6, 4).pop(); G.boss1 = B.geo();
   B = new Build(); B.hex(0xff5a2a).mat(.3, 0, .8).sphere(0, 0, 0, 6.2, 24); B.hex(0x2a282d).mat(.4, .7); for (let i = 0; i < 6; i++) { const a = i * 1.0472; B.tube([Math.cos(a) * 6, 0, Math.sin(a) * 6], [Math.cos(a) * 11.4, 0, Math.sin(a) * 11.4], .7, 6); B.push(0, 0, 0, a).lathe([[6.5, -2], [6.9, 0], [6.5, 2]], 6, { a0: .1, a1: .75 }).pop(); } G.core1 = B.geo(); G.bigDuct = duct(7, 3, kiteB, kr).geo();
@@ -97,5 +98,7 @@ export function make(k, v = 0) {
   else if (k === 'aa' || k === 'sam') { g.add(mesh(G.aaBase)); const t = new T.Group(); t.position.y = 1.5; t.add(mesh(G.aaTur)); const u = new T.Group(); u.position.y = 1.35; u.add(mesh(k === 'aa' ? G.aaGun : G.samGun)); t.add(u); g.add(t); g.tur = t; g.gun = u; g.scale.setScalar(2.2); }
   return g;
 }
+/* 무장: 무장대 두 곳에 고른 모형을 단다. 바깥 기체에만 */
+export const AY = []; const armG = {}; export function setArms(L) { AY.length = 0; L.forEach((k, i) => { AY.push(at5(ASEAT[i][0], ASEAT[i][1], ASEAT[i][2])); const g = armG[k + i] ||= buildArm(k, i); for (const r of rigs) { if (!r.legs) continue; r.armM ||= []; if (!r.armM[i]) { r.armM[i] = mesh(g, W.mats.heroP); r.add(r.armM[i]); } r.armM[i].geometry = g; r.armM[i].visible = true; } }); }
 export const rotorMat = () => rot; export const partMesh = (n) => mesh(G[n]);
 export { rotors };

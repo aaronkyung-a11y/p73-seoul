@@ -3,7 +3,7 @@ export const COST = [60, 120, 200, 300];
 const pc = v => Math.round(v * 100) + '%', s1 = v => v.toFixed(1) + '초';
 export const GEAR = [
   { k: 'gun', n: '기관포', f: l => ({ dmg: 1 + .2 * l, rng: 760 + 25 * l }), t: g => `피해 ${pc(g.dmg)}, 자동 사격 ${g.rng - 60} m` },
-  { k: 'msl', n: '유도탄', f: l => ({ mn: 6 + l, ms: 2 + (l >> 1), mr: 2.4 - .25 * l, md: 16 + 1.5 * l }), t: (g, ez) => `${g.mn}발, ${ez ? '재장전 ' + s1(g.mr) : '보급 때 ' + g.ms + '발'}, 피해 ${pc(g.md / 16)}` },
+  { k: 'msl', n: '무장', f: l => ({ mn: 6 + l, mr: 2.4 - .25 * l, md: 16 + 1.5 * l }), t: (g, ez) => `유도탄 ${g.mn}발, ${ez ? '재장전 ' + s1(g.mr) : '보급 때 ' + (2 + (g.mn > 7) + (g.mn > 9)) + '발'}, 피해 ${pc(g.md / 16)}` },
   { k: 'eng', n: '엔진', f: l => ({ cr: 88 + 3 * l, fa: 168 + 7 * l, bu: 17 - 1.7 * l }), t: g => `순항 ${Math.round(g.cr * 3.6)} km/h, 최고 ${Math.round(g.fa * 3.6)} km/h, 가속 ${s1(100 / g.bu)}` },
   { k: 'wing', n: '날개', f: l => ({ w0: 1.38 * (1 + .04 * l), wb: 1.80 * (1 + .04 * l) }), t: g => `선회 ${pc(g.w0 / 1.38)}` },
   { k: 'arm', n: '장갑', f: l => ({ arm: 1 - .09 * l, rep: 24 + 4 * l }), t: g => `받는 피해 ${pc(g.arm)}, 보급 수리 ${g.rep}` },
