@@ -160,8 +160,9 @@ void main(){
     alb=mix(mix(vec3(.065,.072,.082),vec3(.185,.195,.21),r),vec3(.125,.132,.143),f)*(.8+.4*vn(vP.xz*1.3));rough=.62;
     if(uNight>.05)em+=alb*vec3(1.,.62,.3)*uNight*.22;
   }
+  if(kind<.5||kind>2.5){if(uWet>.01)alb*=1.-.16*uWet;if(uSnow>.01&&vUV.y>vD.y-.5)alb=mix(alb,vec3(.72,.76,.83),.8*uSnow);}else weather(alb,rough,vN.y,vP,1.);
   float sh=shadow(vP,vN);
-  vec3 c=pbr(alb,rough,0.,N,V,vP,sh,ao);
+  vec3 c=pbr(alb,rough,0.,N,V,vP,sh,ao);if(uWet>.5&&kind>.5&&kind<1.5)c+=cityL(vP)*uNight*uWet*.05;
   if(gl>.01){float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);fr=mix(fr,min(1.,fr+(st>.5&&st<1.5?.24:.05)),1.);c+=envGlass(reflect(-V,N),vP)*fr*gl*.9;}
   O=vec4(aerial(c+em,vP),1.);
 }` });
@@ -204,8 +205,9 @@ void main(){
   if(fo>.01){float f=1.-smoothstep(500.,3500.,dist);vec2 e=vec2(.9,0);float a=vn(q*.22),bx=vn((q+vec2(2.5,0))*.22)-a,bz=vn((q+vec2(0,2.5))*.22)-a;N=normalize(N+vec3(-bx,0,-bz)*fo*(.35+1.1*f));ao=mix(1.,.55+.6*a,fo);}
   if(!inn){float rk=smoothstep(.42,.75,1.-N.y+.0)*smoothstep(.05,.11,lum);alb=mix(alb,vec3(.36,.34,.31),rk*.6);}
   else{float rk=smoothstep(.36,.6,1.-vN.y)*fo;alb=mix(alb,vec3(.33,.31,.28)*(.7+.5*n1),rk*.55);}
+  float tro=.95;weather(alb,tro,mix(vN.y,1.,.35),vP,mix(.94,.80,fo));
   float sh=shadow(vP,N);
-  vec3 c=pbr(alb,.95,0.,N,V,vP,sh,ao);
+  vec3 c=pbr(alb,tro,0.,N,V,vP,sh,ao);
   if(uNight>.05&&inn){float ur=(1.-fo)*(1.-ga*.8);c+=min(alb,vec3(.2))*uNight*(cityL(vP)*3.2+vec3(1.,.8,.6)*.10*ur*n2);if(dist>2400.){float k=h21(floor(q/14.));c+=vec3(1.,.70,.40)*step(.86,k)*ur*uNight*.55*smoothstep(2400.,4500.,dist);}}
   O=vec4(aerial(c,vP),1.);
 }` });
@@ -243,7 +245,10 @@ void main(){
       }}}
   }
   if(uNight>.05&&k<4.5){float sp=34.;float d1=(fract(al/sp)-.5)*sp;float p=exp(-(d1*d1)/90.)*exp(-pow(max(abs(x)-hw*.4,0.),2.)/40.);em+=mix(vec3(1.,.62,.30),vec3(.95,.88,.78),step(k,1.5))*alb*uNight*(1.4*p+.35)*(k<3.5?1.6:.8);}
+  // 눈길: 바퀴가 지나간 자리는 녹아 젖고 차선 사이와 가장자리에 남는다
+  float sk=k>4.5?.9:.62*smoothstep(.35,.75,abs(fract(x/1.62)-.5)*2.+(n-.5)*.7)+.25*smoothstep(hw-1.6,hw,abs(x));if(uSnow>.01&&k<4.5){alb*=.75;rough=.45;}weather(alb,rough,1.,vP,sk);
   float sh=shadow(vP,vec3(0,1,0));vec3 c=pbr(alb,rough,0.,vec3(0,1,0),V,vP,sh,1.);
+  if(uWet>.3){float fr=pow(1.-max(V.y,0.),3.);c+=cityL(vP+vec3(0,0,0))*uNight*uWet*fr*.55*(.4+.9*n2);em*=1.+uWet*(.12+.7*fr);} // 젖은 길에 불빛이 번진다
   O=vec4(aerial(c+em,vP),1.);
 }` });
   { const t = treeMats(mat); M.tree = t.far; M.treeN = t.near; M.treeD = t.dep; W.tsc = new T.Scene(); W.tsc.matrixAutoUpdate = false; }

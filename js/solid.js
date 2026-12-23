@@ -89,6 +89,9 @@ void main(){
   }else if(pt==10){float f=fract(q.y*1.3);alb*=.75+.35*step(.5,f);}
   else if(pt==11){float n=vn(q*.8)*.6+vn(q*4.)*.4;alb*=.82+.3*n;ao=mix(.7,1.,smoothstep(0.,6.,q.y));}
   else {alb*=.93+.14*vn(vP.xz*.6+vP.y*.4);}
+#if !defined(HERO)&&!defined(INST)&&!defined(CKP)
+  weather(alb,rough,G.y,vP,.95);
+#endif
   float fl=uFlash;
 #ifdef INST
   fl=vF.x;if(vM.z>.5)em=vF.yzw*vM.z*8.;

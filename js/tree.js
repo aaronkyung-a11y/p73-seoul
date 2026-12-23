@@ -56,6 +56,7 @@ void main(){vec3 n;float h;vec3 w=place(n,h);vP=w;vN=normalize(n);vA=h;vU=aC;flo
     a=vC*(.30+1.15*l)*(.8+.4*n);ao=mix(.42,1.05,vA)*(.5+.6*l);
 #endif
     N=normalize(N+vec3(l-.5,n-.5,vn(vP.zy*2.9)-.5)*.9);}
+  if(uSnow>.01){float k=uSnow*smoothstep(-.05,.75,N.y+(vA-.55)*.5)*(vU.z>.5&&vU.z<1.5?.25:.88);a=mix(a,vec3(.72,.76,.83),k);tr*=1.-k*.8;ao=mix(ao,1.,k*.5);}else a*=1.-.18*uWet;
   float sh=shadow(vP+N*.35,N);vec3 c=pbr(a,.92,0.,N,V,vP,sh,ao);float bk=pow(max(dot(-V,uSunDir),0.),3.)*.40+.16*max(0.,-dot(N,uSunDir)+.2);c+=a*vec3(1.05,1.1,.7)*uSunCol*bk*sh*tr;
   if(uNight>.05)c+=a*vec3(1.,.62,.3)*uNight*.25*(1.-vA);O=vec4(aerial(c,vP),1.);}` });
   const dep = new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { uTime: { value: 0 } }, side: T.DoubleSide, colorWrite: false, vertexShader: `precision highp float;in vec4 iP;in vec3 iT;in vec4 aC;uniform float uTime;${PLACE}

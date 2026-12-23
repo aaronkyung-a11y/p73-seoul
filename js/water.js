@@ -53,6 +53,7 @@ void main(){
       float tr=.075*dc*smoothstep(1.,.7,e)*smoothstep(-4.,14.,a2);s+=-u*tr*cos(k0*a2);
       float cu=.21*dc*exp(-pow((e-.93)/.15,2.))*smoothstep(0.,10.,a2);vec2 dir=normalize(u*-.816+vec2(-u.y,u.x)*sign(b2)*.577);s+=dir*cu*cos(1.5*k0*(a2*.816+abs(b2)*.577));
       foam+=exp(-pow(b2/(2.4+a2*.020),2.))*exp(-max(a2,0.)/95.)*smoothstep(-6.,2.,a2)*(.55+.45*vn(q*1.1))*.9+exp(-pow((e-1.)/.06,2.))*exp(-a2/38.)*step(0.,a2)*.5;}}
+  if(uWet>.5){var+=.0035;if(dist<330.){float k=1.-smoothstep(110.,330.,dist);for(int l=0;l<2;l++){vec2 g=q*(l==0?.52:.95)+float(l)*11.3,i=floor(g);float r=h21(i+float(l)*7.),T=uTime*1.35+r*9.,t=fract(T);vec2 d=fract(g)-.5-(h22(i+floor(T)*3.1)-.5)*.45;float L=length(d)+1e-4,z=L-t*.40;s+=d/L*sin(z*44.)*exp(-z*z*130.)*(1.-t)*.55*k;}}} // 빗방울이 만드는 동그라미
   float mk=texture(uMaskW,(q-vec2(-11500.,-7500.))/vec2(25000.,15000.)).b;
   float shoreK=smoothstep(.99,.55,mk);
   vec3 N=normalize(vec3(-s.x,1.,-s.y));

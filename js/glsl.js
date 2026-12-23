@@ -2,13 +2,18 @@
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2DShadow;
 uniform vec3 uSunDir,uSunCol,uZen,uHor,uGlow,uAmbU,uAmbD,uCam;
-uniform float uFogD,uFogK,uNight,uTime,uCloud;
+uniform float uFogD,uFogK,uNight,uTime,uCloud,uWet,uSnow,uBolt;
 #define PI 3.14159265
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
+// 날씨가 겉면에 남기는 것: 젖으면 어둡고 반들거리며 웅덩이가 고이고, 위를 보는 면에는 눈이 쌓인다
+void weather(inout vec3 a,inout float ro,float up,vec3 p,float snowK){
+  if(uWet>.01){float k=uWet*smoothstep(.25,.95,up),pd=smoothstep(.54,.70,vn(p.xz*.17)*.7+vn(p.xz*.9)*.3);a*=1.-uWet*.16-k*.34;ro=mix(ro,mix(.34,.09,pd),k);}
+  if(uSnow>.01){float k=uSnow*snowK*smoothstep(.42,.78,up+(vn(p.xz*.6)-.5)*.34)*(.86+.14*vn(p.xz*2.3));a=mix(a,vec3(.74,.78,.85),k);ro=mix(ro,.93,k);}
+}
 vec3 sky(vec3 d){
   float h=max(d.y,0.),mu=max(dot(d,uSunDir),0.);
   vec3 c=mix(uHor,uZen,1.-exp(-h*3.6));
@@ -18,7 +23,8 @@ vec3 sky(vec3 d){
 }
 float fogOD(vec3 a,vec3 b){float t=distance(a,b),dy=(b.y-a.y)*uFogK,f=abs(dy)<1e-3?1.:(1.-exp(-dy))/dy;return uFogD*exp(-max(a.y,0.)*uFogK)*f*t;}
 vec3 aerial(vec3 col,vec3 p){
-  vec3 v=normalize(p-uCam);float f=1.-exp(-fogOD(uCam,p));
+  vec3 v=normalize(p-uCam);float od=fogOD(uCam,p);if(uFogK>.008){vec2 w=p.xz*.0011+vec2(uTime*.006,uTime*.002);od*=.45+1.1*vn(w)*vn(w*2.7+9.)*2.;} // 낮게 깔린 안개는 뭉게뭉게 두께가 다르다
+  float f=1.-exp(-od);
   vec3 fc=sky(normalize(vec3(v.x,abs(v.y)*.25+.015,v.z)));
   return mix(col,fc,clamp(f,0.,1.));
 }`;

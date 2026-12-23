@@ -4,7 +4,7 @@ import { W, LAYER, makeMat, hAt, isWater, hitBuilding, buildingsNear } from './w
 import { splat, WATER_Y } from './water.js';
 import * as FX from './fx.js';
 import * as MD from './models.js';
-import { CK } from './cockpit.js'; import { U } from './env.js';
+import { CK } from './cockpit.js'; import { U, cur as EC } from './env.js';
 import { Jet, AIR, G9 } from './flight.js';
 import { GAPS } from './missions.js'; import { GR, fit } from './gear.js';
 import { LM, BR } from './landmarks.js';
@@ -231,7 +231,7 @@ const pvd = new V(), sx3 = new V(); function jet(e, dt, d) {
     // 기관포: 앞지름점이 기수 앞 10° 안에 들어올 때만
     e.cd -= dt * (.6 + .4 * S.diff); if (d < 540 && e.cd < 0 && !(e.br > 0)) { lead(e.p, 340, 0); if (v1.sub(e.p).normalize().dot(vh) > .985 && los(e.p, c.p)) { e.br = e.ace ? 8 : 5; e.cd = e.gcd * (.8 + Math.random() * .5); } }
     // 유도탄: 1.3초 물고 있어야 쏜다. 그동안 조준 경고가 뜬다
-    e.mc -= dt; const ok = e.mc < 0 && face > .92 && d > 260 && d < 1050 && (rear > -.2 || e.ace) && !S.over && MS.reduce((n, m) => n + (!m.own && !m.lost ? 1 : 0), 0) < 1; e.lk = ok ? e.lk + dt : Math.max(0, e.lk - dt * 2); if (e.lk > .1) S.lkN = 1; if (e.lk > GR.lk) { e.lk = 0; e.mc = e.mcd / S.diff * (.8 + Math.random() * .4); if (los(e.p, c.p)) aam(e); }
+    e.mc -= dt; const ok = e.mc < 0 && face > .92 && d > 260 && d < 1050 * (EC.W.see ?? 1) && (rear > -.2 || e.ace) && !S.over && MS.reduce((n, m) => n + (!m.own && !m.lost ? 1 : 0), 0) < 1; e.lk = ok ? e.lk + dt : Math.max(0, e.lk - dt * 2); if (e.lk > .1) S.lkN = 1; if (e.lk > GR.lk) { e.lk = 0; e.mc = e.mcd / S.diff * (.8 + Math.random() * .4); if (los(e.p, c.p)) aam(e); }
   }
   if (rear > .7 && face > .86 && d < 620 && !(S.sixN < d && S.sixN)) { S.sixN = d; S.sixE = e; }
   if (e.br > 0 && (e.bt = (e.bt || 0) - dt) < 0 && !S.over) { e.bt = .075; e.br--; lead(e.p, 340, 0); v1.sub(e.p).normalize(); if (v1.dot(vh) > .95) { const sg = (e.ace ? .010 : .014) + .022 * ss(2.2, 7, c.ld); /* 세게 꺾는 동안에는 잘 맞지 않는다 */ v1.x += R(sg); v1.y += R(sg); v1.z += R(sg); v2.copy(v1.normalize()); v3.copy(e.p).addScaledVector(v2, 8); EB.push({ p: v3.clone(), v: v2.multiplyScalar(340).clone(), l: 2.4, k: 2, d: e.ace ? 5 : 4, by: 'gun', t: 0 }); if (EB.length > 160) EB.shift(); spawn(K.MUZZLE, v3.x, v3.y, v3.z, e.v.x, e.v.y, e.v.z, { s: 1.6, s1: 2.2, l: .05, r: 6, g: 9, b: 3 }); if (e.br % 2 === 0) hooks.sfx('eshot', { p: e.p, v: .9, r: .8 }); } }
@@ -274,9 +274,9 @@ function ray(e, dt, d) { // 자폭기: 비례항법. 옆가속 한계가 있어 
 }
 function turret(e, dt, d) { if (AL.on) { const da = e.p.distanceTo(AL.p); if (da < 1200 && da < d + 300) { LT = { p: AL.p, v: AL.v, g: AL.c.a, n: 1 }; turret0(e, dt, da); LT = null; return; } } turret0(e, dt, d); }
 function turret0(e, dt, d) { // 포탑은 초당 95°까지만 돈다. 건물에 가리면 쏘지 못한다
-  const c = LT || P.c; e.rec = Math.max(0, (e.rec || 0) - dt * 9); e.g.gun.position.z = e.rec * .5; if (d > 1500 || P.dead) return; const from = v2.copy(e.p); from.y += 6.3; const fp = from.clone(), sp = e.k === 'aa' ? 340 : 260; e.lq = (e.lq ?? Math.random() * .4) - dt; if (e.lq < 0) { e.lq = .35; e.see = los(fp, c.p); } if (!e.see) { e.cd = Math.max(e.cd, .7); return; }
+  const c = LT || P.c; e.rec = Math.max(0, (e.rec || 0) - dt * 9); e.g.gun.position.z = e.rec * .5; const see = EC.W.see ?? 1; if (d > 1500 * see || P.dead) return; const from = v2.copy(e.p); from.y += 6.3; const fp = from.clone(), sp = e.k === 'aa' ? 340 : 260; e.lq = (e.lq ?? Math.random() * .4) - dt; if (e.lq < 0) { e.lq = .35; e.see = los(fp, c.p); } if (!e.see) { e.cd = Math.max(e.cd, .7); return; }
   const t = lead(fp, sp, 0), tx = v1.x - fp.x, ty = v1.y - fp.y + (e.k === 'aa' ? .5 * G9 * t * t : 0), tz = v1.z - fp.z, ya = Math.atan2(-tx, -tz), pa = Math.atan2(ty, Math.hypot(tx, tz)), T0 = e.g.tur, g = e.g.gun; let dy = ya - T0.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const m = 1.66 * dt; T0.rotation.y += clamp(dy, -m, m); g.rotation.x += clamp(clamp(pa, -.25, 1.45) - g.rotation.x, -m, m); e.cd -= dt * (.6 + .4 * S.diff); e.acc = clamp((e.acc || 0) + (c.n < 2.6 ? dt / 4.5 : -dt * 1.1), 0, 1); if (Math.abs(dy) > .14 || d < 70) return; // 곧게 날수록 탄막이 좁혀 오고, 꺾으면 다시 흩어진다
-  if (e.k === 'aa') { if (d > 1250) return; if (e.cd < 0 && E.reduce((n, q) => n + (q.gnd && q.alive && q !== e && q.see && q.p.distanceTo(c.p) < d ? 1 : 0), 0) < 3) { e.br = 6; e.cd = 2.7 + Math.random() * 1.3; } if (e.br > 0 && (e.bt = (e.bt || 0) - dt) < 0) { e.bt = .15; e.br--; e.rec = 1; const tt = lead(fp, sp, 30 - 21 * e.acc + d * .008); v3.copy(v1).sub(fp).multiplyScalar(1 / tt); v3.y += .5 * G9 * tt; const b = fp.clone().addScaledVector(v3, 7 / sp); EB.push({ p: b, v: v3.clone(), l: 7, k: 1, d: 9, fz: tt - 7 / sp, t: 0 }); spawn(K.MUZZLE, b.x, b.y, b.z, 0, 0, 0, { s: 4, s1: 5, l: .07, r: 10, g: 5, b: 1.6 }); FX.light(b, 40, [4, 2.2, .8], .08); hooks.sfx('aa', { p: b }); } }
+  if (e.k === 'aa') { if (d > 1250 * see) return; if (e.cd < 0 && E.reduce((n, q) => n + (q.gnd && q.alive && q !== e && q.see && q.p.distanceTo(c.p) < d ? 1 : 0), 0) < 3) { e.br = 6; e.cd = 2.7 + Math.random() * 1.3; } if (e.br > 0 && (e.bt = (e.bt || 0) - dt) < 0) { e.bt = .15; e.br--; e.rec = 1; const tt = lead(fp, sp, 30 - 21 * e.acc + d * .008); v3.copy(v1).sub(fp).multiplyScalar(1 / tt); v3.y += .5 * G9 * tt; const b = fp.clone().addScaledVector(v3, 7 / sp); EB.push({ p: b, v: v3.clone(), l: 7, k: 1, d: 9, fz: tt - 7 / sp, t: 0 }); spawn(K.MUZZLE, b.x, b.y, b.z, 0, 0, 0, { s: 4, s1: 5, l: .07, r: 10, g: 5, b: 1.6 }); FX.light(b, 40, [4, 2.2, .8], .08); hooks.sfx('aa', { p: b }); } }
   else if (!LT && e.cd < 0 && MS.filter(q => !q.own && !q.lost).length < 2) { e.cd = 9; e.rec = 1; sam(e, fp.clone()); }
 }
 /* ---------- 유도탄: 비례항법 + 옆가속 한계 ---------- */

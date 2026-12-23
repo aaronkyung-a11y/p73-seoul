@@ -39,7 +39,7 @@ void main(){float az=vUv.x*2.*PI,el=pow(vUv.y,1./.6)*PI*.5;vec3 d=vec3(cos(az)*c
       float h=(p.y-H0)/(H1-H0);float bt=od*SIG;float be=exp(-bt)+.32*exp(-bt*.28)+.10*exp(-bt*.08);float pw=1.-.55*exp(-r*22.);
       vec3 sun=L*be*pw*(2.6*(1.-exp(-ph*1.35))+.10);vec3 am=mix(uAmbD*.55+uHor*.25,uAmbU*1.05+uZen*.55,smoothstep(0.,.75,h))*(.45+.55*h);if(uNight>.5)am=mix(vec3(.105,.080,.064),vec3(.030,.034,.048),smoothstep(0.,.5,h));
       vec3 s=(sun+am)*r*SIG*ds;float ex=exp(-r*SIG*ds);S+=Tr*s/(max(r*SIG*ds,1e-5))*(1.-ex);wd+=Tr*(1.-ex)*t;ws+=Tr*(1.-ex);Tr*=ex;if(Tr<.012){Tr=0.;break;}}t+=ds;}
-  if(ws>.001){float dist=wd/ws,f=1.-exp(-dist*uFogD*.36);vec3 a=sky(normalize(vec3(d.x,max(d.y*.6,.02),d.z)));S=mix(S,a*(1.-Tr),f);}
+  if(ws>.001){float dist=wd/ws,f=1.-exp(-dist*min(uFogD,2.6e-4)*.36);vec3 a=sky(normalize(vec3(d.x,max(d.y*.6,.02),d.z)));S=mix(S,a*(1.-Tr),f);}
   O=vec4(S,Tr);}`);
   resize(C.w, C.h);
 }
@@ -49,12 +49,13 @@ export const CU = { uCla: { value: null }, uClb: { value: null }, uClo: { value:
 function strip(i, a, n) { const t = C.t[i], y = Math.floor(C.h * a / n), y1 = Math.floor(C.h * (a + 1) / n); t.scissor.set(0, y, C.w, y1 - y); C.u.uO.value.copy(C.o[i]); C.u.uSt.value = C.steps; pass(C.r, C.m, t); }
 function bind() { const a = C.k, b = (C.k + 1) % 3; CU.uCla.value = C.t[a].texture; CU.uClb.value = C.t[b].texture; CU.uClo.value.set(C.o[a].x, C.o[a].y, C.o[b].x, C.o[b].y); }
 /* 시간대가 바뀌면 처음부터 전부 채운다. 한 번에 다 그리면 기기가 멈칫하므로 띠로 나눈다 */
-let tok = 0; export async function fill(cam, wait) { const me = ++tok, p = PRE[cur.name], nm = cur.name; C.busy = true; C.u.uCov.value = p.cov; C.u.uDen.value = p.den; C.u.uT.value = U.uTime.value; C.row = 0; const a = (C.k + 2) % 3; C.o[a].set(cam.x, cam.z); const n = wait ? 16 : 1; for (let i = 0; i < n; i++) { strip(a, i, n); if (wait) { await wait(); if (me !== tok) return; } }
+let tok = 0; export async function fill(cam, wait) { const me = ++tok, p = { cov: cur.W.cov ?? PRE[cur.name].cov, den: cur.W.den ?? PRE[cur.name].den }, nm = cur.key; C.busy = true; C.u.uCov.value = p.cov; C.u.uDen.value = p.den; C.u.uT.value = U.uTime.value; C.row = 0; const a = (C.k + 2) % 3; C.o[a].set(cam.x, cam.z); const n = wait ? 16 : 1; for (let i = 0; i < n; i++) { strip(a, i, n); if (wait) { await wait(); if (me !== tok) return; } }
   const b = (a + 1) % 3; C.o[b].copy(C.o[a]); C.t[b].scissor.set(0, 0, C.w, C.h); C.cp ||= raw({ t: { value: null } }, 'precision highp float;in vec2 vUv;out vec4 O;uniform sampler2D t;void main(){O=textureLod(t,vUv,0.);}'); C.cp.uniforms.t.value = C.t[a].texture; pass(C.r, C.cp, C.t[b]); C.k = a; C.name = nm; C.ok = 1; C.busy = false; CU.uClf.value = 0; bind(); }
-export function updateClouds(cam) { if (!C.ok || C.busy || C.name !== cur.name) return; const nx = (C.k + 2) % 3; if (C.row === 0) { C.o[nx].set(cam.x, cam.z); C.u.uT.value = U.uTime.value; } strip(nx, C.row, C.n); C.row++; CU.uClf.value = C.row / C.n; if (C.row >= C.n) { C.row = 0; C.k = (C.k + 1) % 3; CU.uClf.value = 0; } bind(); }
+export function updateClouds(cam) { if (!C.ok || C.busy || C.name !== cur.key) return; const nx = (C.k + 2) % 3; if (C.row === 0) { C.o[nx].set(cam.x, cam.z); C.u.uT.value = U.uTime.value; } strip(nx, C.row, C.n); C.row++; CU.uClf.value = C.row / C.n; if (C.row >= C.n) { C.row = 0; C.k = (C.k + 1) % 3; CU.uClf.value = 0; } bind(); }
 export const CLOUD = /* glsl */`
 uniform sampler2D uCla,uClb;uniform vec4 uClo;uniform float uClf;
 vec4 cl1(sampler2D t,vec3 d,vec2 o){vec3 q=uCam+d*((1900.-uCam.y)/max(d.y,.004))-vec3(o.x,300.,o.y);q=normalize(q);return textureLod(t,vec2(atan(q.z,q.x)/(2.*PI),pow(clamp(asin(clamp(q.y,0.,1.))/(PI*.5),0.,1.),.6)),0.);}
 vec4 cl4(sampler2D t,vec3 d,vec2 o){vec3 q=uCam+d*((1900.-uCam.y)/max(d.y,.004))-vec3(o.x,300.,o.y);q=normalize(q);vec2 u=vec2(atan(q.z,q.x)/(2.*PI),pow(clamp(asin(clamp(q.y,0.,1.))/(PI*.5),0.,1.),.6)),e=.62/vec2(textureSize(t,0));return .25*(textureLod(t,u+e,0.)+textureLod(t,u-e,0.)+textureLod(t,u+vec2(e.x,-e.y),0.)+textureLod(t,u+vec2(-e.x,e.y),0.));}
-vec4 clouds(vec3 d){return d.y<.008?vec4(0,0,0,1):mix(cl4(uCla,d,uClo.xy),cl4(uClb,d,uClo.zw),uClf);}
+vec4 boltC(vec4 k,vec3 d){if(uBolt>.001)k.rgb+=uBolt*(1.-k.a)*vec3(.34,.40,.60)*(.25+1.5*pow(vn(d.xz/(d.y+.25)*1.4+7.),2.)*2.);return k;}
+vec4 clouds(vec3 d){return d.y<.008?vec4(0,0,0,1):boltC(mix(cl4(uCla,d,uClo.xy),cl4(uClb,d,uClo.zw),uClf),d);}
 vec4 cloudR(vec3 d){return d.y<.008?vec4(0,0,0,1):cl1(uClb,d,uClo.zw);}`;
