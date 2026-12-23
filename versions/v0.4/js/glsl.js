@@ -1,0 +1,64 @@
+/* 공용 셰이더 조각: 하늘, 대기 원근, 그림자, 조명 */
+export const COMMON = /* glsl */`
+precision highp float; precision highp int; precision highp sampler2DShadow;
+uniform vec3 uSunDir,uSunCol,uZen,uHor,uGlow,uAmbU,uAmbD,uCam;
+uniform float uFogD,uFogK,uNight,uTime,uCloud;
+#define PI 3.14159265
+float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
+float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
+vec3 sky(vec3 d){
+  float h=max(d.y,0.),mu=max(dot(d,uSunDir),0.);
+  vec3 c=mix(uHor,uZen,1.-exp(-h*3.6));
+  float low=exp(-h*5.);
+  c+=uGlow*(pow(mu,4.)*.34*low+pow(mu,28.)*.55*(.35+.65*low)+pow(mu,260.)*1.2);
+  return c;
+}
+float fogOD(vec3 a,vec3 b){float t=distance(a,b),dy=(b.y-a.y)*uFogK,f=abs(dy)<1e-3?1.:(1.-exp(-dy))/dy;return uFogD*exp(-max(a.y,0.)*uFogK)*f*t;}
+vec3 aerial(vec3 col,vec3 p){
+  vec3 v=normalize(p-uCam);float f=1.-exp(-fogOD(uCam,p));
+  vec3 fc=sky(normalize(vec3(v.x,abs(v.y)*.25+.015,v.z)));
+  return mix(col,fc,clamp(f,0.,1.));
+}`;
+export const SHADOW = /* glsl */`
+#ifdef SHADOWS
+uniform sampler2DShadow uSh0,uSh1;uniform mat4 uShM0,uShM1;
+float shadow(vec3 p,vec3 n){
+  vec3 q=(uShM0*vec4(p+n*.45,1.)).xyz;vec2 e=abs(q.xy-.5);
+  const float s=1./2048.;
+  if(max(e.x,e.y)<.485&&q.z<1.){q.z-=.0006;
+    return .25*(texture(uSh0,q+vec3(-.7*s,-.3*s,0))+texture(uSh0,q+vec3(.3*s,-.7*s,0))+texture(uSh0,q+vec3(.7*s,.3*s,0))+texture(uSh0,q+vec3(-.3*s,.7*s,0)));}
+  q=(uShM1*vec4(p+n*3.2,1.)).xyz;e=abs(q.xy-.5);
+  if(max(e.x,e.y)<.49&&q.z<1.){q.z-=.0009;return .5*(texture(uSh1,q+vec3(-.6*s,.4*s,0))+texture(uSh1,q+vec3(.6*s,-.4*s,0)));}
+  return 1.;
+}
+#else
+float shadow(vec3 p,vec3 n){return 1.;}
+#endif`;
+export const LIGHT = /* glsl */`
+uniform vec4 uPL[4];uniform vec3 uPC[4];
+vec3 plights(vec3 p,vec3 n){vec3 s=vec3(0);for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-p;float l2=dot(d,d),r=uPL[i].w;if(l2<r*r){float l=sqrt(l2);float a=1.-l/r;s+=uPC[i]*a*a*(.35+.65*max(dot(n,d/l),0.));}}return s;}
+float ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(PI*d*d);}
+// 도시가 비친 듯한 환경 반사: 지평선 아래와 스카이라인을 어둡게
+vec3 envCity(vec3 r,vec3 p){
+  vec3 s=sky(vec3(r.x,abs(r.y),r.z));
+  float az=atan(r.z,r.x)*9.,sk=.10+.16*h11(floor(az*2.7))+.05*h11(floor(az*7.));
+  float k=smoothstep(sk+.02,sk-.02,r.y);
+  vec3 cty=mix(uHor*.42+uAmbU*.16,vec3(.075,.066,.060),uNight);
+  if(uNight>.01){vec2 c=vec2(az*14.,r.y*70.);cty+=uNight*vec3(1.,.72,.42)*.10*vn(c);}
+  return mix(s,cty,k*.85);
+}
+vec3 pbr(vec3 alb,float rough,float metal,vec3 n,vec3 v,vec3 p,float sh,float ao){
+  float nl=max(dot(n,uSunDir),0.),nv=max(dot(n,v),.02);vec3 h=normalize(uSunDir+v+n*1e-3);
+  vec3 f0=mix(vec3(.04),alb,metal);float fr=pow(clamp(1.-dot(h,v),0.,1.),5.);vec3 F=f0+(1.-f0)*fr;
+  float a=max(rough*rough,.02);float k=(a+1.)*.125+.05;float vis=1./(4.*(nl*(1.-k)+k)*(nv*(1.-k)+k));
+  vec3 d=alb*(1.-metal);
+  vec3 amb=mix(uAmbD,uAmbU,n.y*.5+.5)*ao;
+  vec3 c=d*(amb+uSunCol*nl*sh/PI*2.2)+uSunCol*nl*sh*F*min(ggx(max(dot(n,h),0.),a)*vis,24.);
+  c+=d*plights(p,n);
+  vec3 r=reflect(-v,n);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(clamp(1.-nv,0.,1.),5.);
+  c+=mix(envCity(r,p),amb,rough*rough)*Fe*ao*(1.-rough*.55);
+  return c;
+}`;

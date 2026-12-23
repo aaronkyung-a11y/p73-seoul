@@ -1,0 +1,62 @@
+{
+ "id": "/p73-seoul/",
+ "name": "P-73 서울 상공",
+ "short_name": "P-73",
+ "description": "진짜 서울 지도 위에서 벌이는 전투기 공중전. 한강과 남산, 경복궁, 롯데월드타워 사이를 날며 싸웁니다.",
+ "lang": "ko",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "any",
+ "background_color": "#1a1412",
+ "theme_color": "#1a1412",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/mask-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icons/mask-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "shots/wide.jpg",
+   "sizes": "1280x720",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "한강 위 공중전"
+  },
+  {
+   "src": "shots/tall.jpg",
+   "sizes": "720x1280",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "세로 화면"
+  }
+ ]
+}
