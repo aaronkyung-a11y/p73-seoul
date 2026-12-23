@@ -38,13 +38,13 @@ void main(){float r=length(q),t=k.z,s=k.y*63.;int y=int(k.x+.5);vec3 col=vec3(0)
 }
 let head = 0;
 export function spawn(kind, x, y, z, vx, vy, vz, o) { // o:{s,s1,l,r,g,b,a,drag,grav,buoy,rot,vr,len,hit}
-  let p; for (let i = 0; i < 40; i++) { head = (head + 1) % N; if (!ps[head].on) break; } p = ps[head]; p.on = true; p.k = kind; p.p.set(x, y, z); p.v.set(vx, vy, vz); p.t = 0; p.l = o.l || 1; p.s = o.s || 1; p.s1 = o.s1 ?? p.s; p.r = o.r ?? 1; p.g = o.g ?? 1; p.b = o.b ?? 1; p.a = o.a ?? 1; p.drag = o.drag || 0; p.gr = o.grav || 0; p.rot = o.rot ?? Math.random() * 6.28; p.vr = o.vr || 0; p.sd = Math.random(); p.len = o.len || .03; p.hit = o.hit || 0; p.fi = o.fi || 0; p.pw = o.pw || .5; return p;
+  let p; for (let i = 0; i < 40; i++) { head = (head + 1) % N; if (!ps[head].on) break; } p = ps[head]; p.on = true; p.nb = 1; p.k = kind; p.p.set(x, y, z); p.v.set(vx, vy, vz); p.t = 0; p.l = o.l || 1; p.s = o.s || 1; p.s1 = o.s1 ?? p.s; p.r = o.r ?? 1; p.g = o.g ?? 1; p.b = o.b ?? 1; p.a = o.a ?? 1; p.drag = o.drag || 0; p.gr = o.grav || 0; p.rot = o.rot ?? Math.random() * 6.28; p.vr = o.vr || 0; p.sd = Math.random(); p.len = o.len || .03; p.hit = o.hit || 0; p.fi = o.fi || 0; p.pw = o.pw || .5; return p;
 }
 const R = (a = 1) => (Math.random() * 2 - 1) * a;
 export function updateFx(dt, bullets) {
   let n = 0; const a = A.array, b = B.array, c = C.array, d = D.array;
   const put = (k, x, y, z, s, r, g, bb, al, sd, rot, t, dx, dy, dz) => { if (n >= N) return; const i = n++ * 4; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = s; b[i] = r; b[i + 1] = g; b[i + 2] = bb; b[i + 3] = al; c[i] = k; c[i + 1] = sd; c[i + 2] = rot; c[i + 3] = t; d[i] = dx; d[i + 1] = dy; d[i + 2] = dz; };
-  const live = []; for (let i = 0; i < N; i++) { const p = ps[i]; if (!p.on) continue; p.t += dt; if (p.t >= p.l) { p.on = false; continue; }
+  const live = []; for (let i = 0; i < N; i++) { const p = ps[i]; if (!p.on) continue; if (p.nb) { p.nb = 0; live.push(p); continue; } p.t += dt; if (p.t >= p.l) { p.on = false; continue; }
     const v = p.v, sp = v.length(), q = p.drag ? 1 / (1 + p.drag * sp * dt) : 1; v.multiplyScalar(q); v.y -= p.gr * dt; p.p.addScaledVector(v, dt); p.rot += p.vr * dt;
     if (p.hit) { const wy = isWater(p.p.x, p.p.z) ? WATER_Y : -99, gy = wy > 0 ? wy : hAt(p.p.x, p.p.z); if (p.p.y < gy) { if (wy > 0) { splat(p.p.x, p.p.z, .9, -90); p.on = false; if (Math.random() < .4) spawn(K.SPRAY, p.p.x, gy + .2, p.p.z, 0, 3, 0, { s: .5, s1: 1.4, l: .5, a: .5, grav: 9.8 }); continue; } p.p.y = gy; v.y *= -.38; v.x *= .6; v.z *= .6; } }
     live.push(p); }

@@ -60,6 +60,7 @@ h1,h2,.big{font-family:"Black Han Sans","IBM Plex Sans KR",sans-serif;font-weigh
 #wn{position:absolute;left:50%;bottom:21%;transform:translateX(-50%);background:var(--v);color:#fff;font-weight:700;padding:3px 14px;opacity:0;text-shadow:none}#wn.on{opacity:1;animation:bl .32s steps(2) infinite}@keyframes bl{50%{opacity:.35}}
 #pad{position:absolute;right:14px;bottom:12px;width:250px;height:176px;pointer-events:none}#pad button{position:absolute;border-radius:50%;background:rgba(18,12,9,.46);border:2px solid rgba(246,241,232,.72);font-weight:700;font-size:15px;width:66px;height:66px;touch-action:none}#pad button.dn{background:rgba(246,241,232,.85);color:var(--k)}
 #pad #bm{width:86px;height:86px;right:0;bottom:0;background:rgba(229,67,42,.78);border-color:#fff;font-size:17px}#bb{right:98px;bottom:0}#bs{right:172px;bottom:0}#bf{right:6px;bottom:98px;font-size:14px!important}#bt{right:80px;bottom:80px}#bg{right:154px;bottom:76px;display:none}.mg #pad #bg{display:block;background:rgba(255,200,100,.5)}
+#pad em{display:block;font-style:normal;font-size:1.15em;line-height:1.05}#pad button.no{opacity:.42}
 @media(pointer:fine){#pad{display:none}}
 #tut{position:absolute;left:50%;top:60%;transform:translateX(-50%);opacity:0;transition:opacity .4s;text-shadow:none;pointer-events:none}#tut.on{opacity:1}#tut span{display:block;background:rgba(246,241,232,.94);color:var(--k);padding:8px 16px;font-weight:600;font-size:15px;white-space:nowrap}
 /* 정비 */
@@ -106,12 +107,12 @@ turn();addEventListener('resize',turn);
   <div id="cap"><b id="cn"></b><span id="cs"></span></div><div id="place"><b id="pn"></b><span id="ps"></span></div>
   <div id="wn">유도탄 접근</div>
   <div id="tut"></div>
-  <div id="pad"><button id="bf">섬광탄</button><button id="bt">표적</button><button id="bg">사격</button><button id="bs">감속</button><button id="bb">가속</button><button id="bm">유도탄</button></div>
+  <div id="pad"><button id="bf">섬광탄<em></em></button><button id="bt">표적</button><button id="bg">사격</button><button id="bs">감속</button><button id="bb">가속</button><button id="bm">유도탄<em></em></button></div>
 </section>
 <section id="ps0"><h2>일시정지</h2><button class="main" id="rs">계속 비행</button><button class="sub" id="rt2">처음부터</button><button class="sub" id="ob2">설정</button><button class="sub" id="qt">작전 선택으로</button></section>
 <section id="en0"><div><span id="er"></span><div><h2 id="eh"></h2><p id="ew" hidden></p><dl id="et"></dl><p id="ep"></p><div id="ea"><button class="main" id="enext">다음 작전</button><button class="main" id="esh" hidden>도전장 보내기</button><button class="main" id="eretry">다시 출격</button><button class="sub" id="gb2">정비</button><button class="sub" id="equit">작전 선택</button></div></div></div></section>
 <section id="shop"><header><h2>정비</h2><p>부품 <b id="gp">0</b></p><button class="sub" id="gx">닫기</button></header><ul id="gl"></ul></section><p id="gk" aria-live="polite"></p>
-<div id="opt" class="panel"><h2>설정</h2><div id="ol"></div><p style="font-size:14px">표준은 기울이면 기체가 알아서 선회하고 손을 떼면 수평으로 돌아옵니다. 전문가는 좌우가 구르기, 위아래가 당기기입니다. 오른쪽 빈 곳을 끌면 둘러보고, 표적 단추는 짧게 누르면 다음 표적, 누르고 있으면 표적을 바라봅니다.<br>키보드: 조종 마우스나 WASD, 사격 왼쪽 단추, 유도탄 스페이스, 섬광탄 F, 가속 Shift, 감속 X, 표적 E, 바라보기 C, 시점 Q</p><button class="main" id="ox">닫기</button><button class="sub" id="mvb">기록 옮기기</button></div>
+<div id="opt" class="panel"><h2>설정</h2><div id="ol"></div><p style="font-size:14px">표준은 기울이면 기체가 알아서 선회하고 손을 떼면 수평으로 돌아옵니다. 전문가는 좌우가 구르기, 위아래가 당기기입니다. 오른쪽 빈 곳을 끌면 둘러보고, 표적 단추는 짧게 누르면 다음 표적, 누르고 있으면 표적을 바라봅니다. 유도탄은 짧게 누르면 한 발, 누르고 있으면 잠근 표적마다 이어 쏩니다. 유도탄과 섬광탄은 보급을 받아야 다시 차고, 쉬움에서만 저절로 찹니다.<br>키보드: 조종 마우스나 WASD, 사격 왼쪽 단추, 유도탄 스페이스, 섬광탄 F, 가속 Shift, 감속 X, 표적 E, 바라보기 C, 시점 Q</p><button class="main" id="ox">닫기</button><button class="sub" id="mvb">기록 옮기기</button></div>
 <div id="mvp" class="panel flat"><h2>기록 옮기기</h2><p>최고 기록, 등급, 부품, 강화를 코드 한 줄로 옮깁니다. 합칠 때는 더 앞선 쪽이 남습니다.</p><label for="mvo">이 기기의 코드</label><textarea id="mvo" readonly rows="2"></textarea><button class="main" id="mvc">코드 복사</button><label for="mvi">가져올 코드</label><textarea id="mvi" rows="2" placeholder="복사한 코드를 여기에 붙여 넣기" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea><button class="main" id="mvg">가져오기</button><button class="sub" id="mvx">닫기</button><p id="mvm" role="status"></p></div>
 <div id="crd" class="panel"><h2>출처</h2><ul>
 <li>건물과 도로: Overture Maps Foundation, © OpenStreetMap contributors (ODbL), Shi 외 동아시아 건물 외곽 자료(Zenodo 8174931)</li>
