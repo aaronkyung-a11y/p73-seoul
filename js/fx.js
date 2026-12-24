@@ -4,7 +4,7 @@ import { W, LAYER, makeMat, hAt, isWater, hitBuilding } from './world.js';
 import { U } from './env.js';
 import { splat, WATER_Y } from './water.js';
 export const K = { FIRE: 0, SMOKE: 1, GLOW: 2, STREAK: 3, SPRAY: 4, RING: 5, MUZZLE: 6, ORB: 7, FLAK: 8 };
-const N = 1700, V3 = T.Vector3; let mesh, A, B, C, D, geo; const ps = []; const free = [];
+const N = 2400, V3 = T.Vector3; let mesh, A, B, C, D, geo; const ps = []; const free = [];
 export const F = { q: 1, count: 0 };
 class P { constructor() { this.on = false; this.p = new V3(); this.v = new V3(); } }
 export function initFx(scene) {
@@ -58,6 +58,7 @@ const Ls = []; export function light(p, r, c, l) { Ls.push({ x: p.x, y: p.y, z: 
 function lights(dt) { for (const q of Ls) q.t += dt; for (let i = Ls.length - 1; i >= 0; i--) if (Ls[i].t > Ls[i].l) Ls.splice(i, 1); const cam = U.uCam.value; Ls.sort((a, b) => (Math.hypot(a.x - cam.x, a.z - cam.z) / a.r) - (Math.hypot(b.x - cam.x, b.z - cam.z) / b.r)); for (let i = 0; i < 4; i++) { const q = Ls[i]; if (q) { const f = Math.pow(1 - q.t / q.l, 1.5); U.uPL.value[i].set(q.x, q.y, q.z, q.r); U.uPC.value[i].set(q.c[0] * f, q.c[1] * f, q.c[2] * f); } else { U.uPL.value[i].set(0, -1e5, 0, 1); U.uPC.value[i].set(0, 0, 0); } } }
 /* ---- 복합 효과 ---- */
 export function explode(p, s = 1, v = null, o = {}) {
+  if (F.rec) F.rec('x', p, s, v, o);
   const vx = v ? v.x : 0, vy = v ? v.y : 0, vz = v ? v.z : 0, q = F.q;
   spawn(K.GLOW, p.x, p.y, p.z, vx * .5, vy * .5, vz * .5, { s: 9 * s, s1: 14 * s, l: .20, r: 16, g: 9, b: 4 }); spawn(K.RING, p.x, p.y, p.z, vx * .3, 0, vz * .3, { s: 2 * s, s1: 17 * s, l: .36, r: 1.5, g: 1.0, b: .7, a: 1, pw: .6 });
   for (let i = 0; i < 9 * q; i++) { const a = R(), b = R(), c = R(), k = 13 * s; spawn(K.FIRE, p.x + a * s, p.y + b * s, p.z + c * s, vx * .6 + a * k, vy * .5 + b * k + 3 * s, vz * .6 + c * k, { s: (1.4 + Math.random()) * s, s1: (3.6 + Math.random() * 2.4) * s, l: .45 + Math.random() * .45, drag: .10 / s, vr: R(1.4), grav: -5 }); }
@@ -65,13 +66,13 @@ export function explode(p, s = 1, v = null, o = {}) {
   for (let i = 0; i < 16 * q; i++) { const u = Math.random() * 6.283, w = R(), h = Math.sqrt(1 - w * w), k = (26 + Math.random() * 46) * Math.sqrt(s); spawn(K.STREAK, p.x, p.y, p.z, vx * .7 + Math.cos(u) * h * k, vy * .6 + w * k + 8, vz * .7 + Math.sin(u) * h * k, { s: .09 * s, l: .5 + Math.random() * .8, r: 10, g: 4.6, b: 1.3, drag: .012, grav: 9.81, len: .035, hit: 1 }); }
   light(p, 60 * s + 25, [9 * s, 5 * s, 2.2 * s], .38); if (o.debris !== 0) for (let i = 0; i < (o.debris || 7) * q; i++) debris(p, v, s);
 }
-export function splash(x, z, s = 1, v = null) { // 물기둥(워싱턴 제트) + 왕관 모양 물막. 초속 v0로 솟아 t=2v0/g 뒤에 떨어진다
+export function splash(x, z, s = 1, v = null) { if (F.rec) F.rec('s', { clone: () => ({ x, y: WATER_Y, z }) }, s, v, null); // 물기둥(워싱턴 제트) + 왕관 모양 물막. 초속 v0로 솟아 t=2v0/g 뒤에 떨어진다
   const y = WATER_Y, q = F.q; splat(x, z, 1.4 * Math.sqrt(s) + .5, -900 * Math.sqrt(s)); const n = 9 + 9 * s, vx = v ? v.x * .10 : 0, vz = v ? v.z * .10 : 0;
   for (let i = 0; i < n * q; i++) { const u = Math.random() * 6.283, k = (1.5 + Math.random() * 9.5) * Math.sqrt(s), r = (1.0 + Math.random() * 3.2 * (1 - k / (13 * Math.sqrt(s)))) * Math.sqrt(s); spawn(K.SPRAY, x + Math.cos(u) * .3 * s, y, z + Math.sin(u) * .3 * s, Math.cos(u) * r + vx, k, Math.sin(u) * r + vz, { s: .22 * s + .10, s1: 1.25 * s + .35, l: 2 * k / 9.81 * .95, a: .55, grav: 9.81, drag: .006, vr: R(1) }); }
   for (let i = 0; i < 5 * q * s; i++) { const u = Math.random() * 6.283, k = 7 + Math.random() * 9; spawn(K.STREAK, x, y, z, Math.cos(u) * 4 * s + vx, k * Math.sqrt(s), Math.sin(u) * 4 * s + vz, { s: .035, l: .9, r: U.uAmbU.value.x * 1.6 + U.uSunCol.value.x * .25, g: U.uAmbU.value.y * 1.6 + U.uSunCol.value.y * .25, b: U.uAmbU.value.z * 1.6 + U.uSunCol.value.z * .25, grav: 9.81, drag: .01, len: .045 }); }
 }
 export function hitSpark(p, v, n = 5) { for (let i = 0; i < n * F.q; i++) spawn(K.STREAK, p.x, p.y, p.z, v.x * .7 + R(22), v.y * .6 + R(20) + 4, v.z * .7 + R(22), { s: .05, l: .18 + Math.random() * .25, r: 12, g: 7, b: 2.4, grav: 9.81, drag: .02, len: .03 }); spawn(K.GLOW, p.x, p.y, p.z, v.x, v.y, v.z, { s: 1.1, s1: .4, l: .08, r: 9, g: 5, b: 2 }); }
-export function flakBurst(p) { spawn(K.FLAK, p.x, p.y, p.z, 0, .6, 0, { s: 1.5, s1: 7.5, l: 2.4, r: .055, g: .05, b: .05, a: .92, pw: .28, vr: R(.2) }); spawn(K.GLOW, p.x, p.y, p.z, 0, 0, 0, { s: 6, s1: 8, l: .10, r: 6.5, g: 3, b: 1 }); for (let i = 0; i < 6 * F.q; i++) { const u = Math.random() * 6.283, w = R(), h = Math.sqrt(1 - w * w), k = 45 + Math.random() * 45; spawn(K.STREAK, p.x, p.y, p.z, Math.cos(u) * h * k, w * k, Math.sin(u) * h * k, { s: .06, l: .22, r: 9, g: 4.2, b: 1.4, drag: .02, len: .03 }); } light(p, 45, [5, 2.6, 1], .16); }
+export function flakBurst(p) { if (F.rec) F.rec('f', p, 1, null); spawn(K.FLAK, p.x, p.y, p.z, 0, .6, 0, { s: 1.5, s1: 7.5, l: 2.4, r: .055, g: .05, b: .05, a: .92, pw: .28, vr: R(.2) }); spawn(K.GLOW, p.x, p.y, p.z, 0, 0, 0, { s: 6, s1: 8, l: .10, r: 6.5, g: 3, b: 1 }); for (let i = 0; i < 6 * F.q; i++) { const u = Math.random() * 6.283, w = R(), h = Math.sqrt(1 - w * w), k = 45 + Math.random() * 45; spawn(K.STREAK, p.x, p.y, p.z, Math.cos(u) * h * k, w * k, Math.sin(u) * h * k, { s: .06, l: .22, r: 9, g: 4.2, b: 1.4, drag: .02, len: .03 }); } light(p, 45, [5, 2.6, 1], .16); }
 /* ---- 파편: 회전하는 강체 조각 ---- */
 let dm, dgeo; const DN = 90, ds = []; let di = 0; const m4 = new T.Matrix4(), sc = new V3(), eu = new T.Euler(), qu = new T.Quaternion();
 function initDebris(scene) { dgeo = new T.BoxGeometry(1, .18, .6); const n = dgeo.attributes.position.count, nn = dgeo.attributes.normal, N8 = new Int8Array(n * 4), c = new Uint8Array(n * 4), m = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { N8[i * 4] = nn.getX(i) * 127; N8[i * 4 + 1] = nn.getY(i) * 127; N8[i * 4 + 2] = nn.getZ(i) * 127; c.set([70, 68, 70, 255], i * 4); m.set([130, 150, 0, 0], i * 4); } dgeo.setAttribute('aN', new T.BufferAttribute(N8, 4, true)); dgeo.setAttribute('aCol', new T.BufferAttribute(c, 4, true)); dgeo.setAttribute('aM', new T.BufferAttribute(m, 4, true)); dm = new T.InstancedMesh(dgeo, W.mats.solid, DN); dm.frustumCulled = false; dm.count = DN; dm.layers.enable(LAYER.SHADOW); for (let i = 0; i < DN; i++) { ds.push({ on: false, p: new V3(), v: new V3(), r: new V3(), w: new V3(), s: 1 }); m4.makeScale(0, 0, 0); dm.setMatrixAt(i, m4); } scene.add(dm); }
