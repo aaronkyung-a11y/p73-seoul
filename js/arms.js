@@ -8,6 +8,6 @@ export const ARM = {
   bmb: { n: '폭탄', f: '유도 폭탄', use: '지상과 기함. 둘레까지 날려 버린다', c: l => 2 + (l >> 1), s: () => 1, d: 90, rg: 1900, an: .95, lt: .4, rp: .5, rt: 3.5, gnd: 1 } };
 export const KEYS = Object.keys(ARM), DEF = ['aam', 'aam'];
 export const okArms = a => Array.isArray(a) && a.length === 2 && a.every(k => ARM[k]) ? [...a] : [...DEF];
-export function rack(a, l = 0) { // 실제로 싣는 것. 같은 종류는 합친다
-  const o = []; a.forEach((k, i) => { const q = o.find(p => p.k === k), c = ARM[k].c(l, k === 'aam' && !q && i ? 0 : i), s = ARM[k].s(l, q ? 1 : 0); if (q) { q.m += c; q.n += c; q.s += s; } else o.push({ k, n: c, m: c, s, t: 0 }); }); return o; }
+export function rack(a, l = 0, ml = 1) { // 실제로 싣는 것. 같은 종류는 합친다
+  const o = []; a.forEach((k, i) => { const q = o.find(p => p.k === k), c = ARM[k].c(l, k === 'aam' && !q && i ? 0 : i), s = ARM[k].s(l, q ? 1 : 0); if (q) { q.m += c; q.n += c; q.s += s; } else o.push({ k, n: c, m: c, s, t: 0 }); }); if (ml !== 1) for (const q of o) q.n = q.m = Math.max(1, Math.round(q.m * ml)); return o; } // ml: 기체가 싣는 몫
 export const total = (k, l) => ARM[k].c(l, 0);

@@ -3,7 +3,7 @@
 import * as T from './three.min.js';
 import { Build, PAT, solidMat } from './solid.js';
 import { W, makeMat, hAt, isWater } from './world.js';
-import { SPEC } from './eagle.js'; import { G, dress } from './models.js';
+import { SPEC } from './eagle.js'; import { rig, jetNow } from './models.js'; import { JETS } from './jets.js';
 const V = T.Vector3, { NONE } = PAT, cl = (x, a, b) => Math.min(b, Math.max(a, x));
 export const CK = { S: 6, eye: new V(0, 1.12 * SPEC.K, (5.6 - 9.9) * SPEC.K), g: null, cr: { value: new V() }, sun: { value: new V(0, 1, 0) }, warn: null, cv: null, tx: null, t: 0, glass: [[-.175, -.118, -.50], [.175, -.118, -.50], [.175, .172, -.545], [-.175, .172, -.545]] };
 const BLK = 0x2d2e31, PNL = 0x6d7479, DRK = 0x46494d, GRY = 0x7b8287, LG = 0xa0a9b1;
@@ -56,7 +56,7 @@ export function buildCockpit() {
     float al=0.;vec3 cc=vec3(0.);for(int l=0;l<2;l++){float n=l==0?38.:70.;float x=u.x*n+float(l)*3.3,ix=floor(x),h=h11(ix+float(l)*91.),y=u.y*(l==0?7.:11.)-uTime*(1.5+2.6*h)*(l==0?1.:.7)+h*31.,iy=floor(y);float e=h21(vec2(ix,iy)+float(l)*17.);if(e<.42)continue;vec2 f=vec2(fract(x)-.3-.4*fract(e*13.)+.10*sin(y*3.+h*20.),fract(y)-.82);float hd=smoothstep(1.,.55,length(f*vec2(4.6,l==0?11.:15.))),tl=smoothstep(.10,.03,abs(f.x))*smoothstep(-.78,-.05,f.y)*step(f.y,0.)*.42;float m=max(hd,tl);cc=mix(cc,mix(uAmbD*.35,uHor*1.15+uAmbU*.7+uBolt*vec3(.6,.7,.9),smoothstep(-.12,.10,-f.y+f.x*.5)),step(al,m));al=max(al,m*(.42+.45*hd));}
     float sp=smoothstep(.80,.90,vn(u*vec2(330.,96.)));cc=mix(cc,uHor*.9+uAmbU*.6,step(al,sp*.3));al=max(al,sp*.28);if(uNight>.4)cc+=vec3(1.,.66,.36)*.10*uNight;O=vec4(mix(O.rgb,cc,al),max(O.a,al));}}` }); const wn = new T.Mesh(wg.geo(), wm); wn.renderOrder = 95; g.add(wn);
   // 뒤돌아볼 때 보이는 날개와 꼬리: 조종석과 같은 배율로 키운 기체. 실제 기체는 그림자와 물 반사에만 남긴다
-  { const k = CK.S / SPEC.K, b = CK.body = new T.Group(), E = CK.eye, s = 1 / CK.S * k; b.scale.setScalar(s); b.position.copy(E).multiplyScalar(-s); b.add(new T.Mesh(G.player, W.mats.hero)); const pv = q => { const d = new T.Group(); d.position.set(...q.o); d.add(new T.Mesh(q.g, W.mats.heroP)); b.add(d); return d; }; b.stab = G.stab.map(pv); b.ail = G.ail.map(pv); dress(b, true); g.add(b); }
+  { const k = CK.S / SPEC.K, b = CK.body = rig(true), s = 1 / CK.S * k; b.scale.setScalar(s); CK.seat = J => { CK.eye.set(0, (J.eye || 1.12) * SPEC.K * J.sx, ((J.ez || 5.6) - 9.9) * SPEC.K * J.sz); b.position.copy(CK.eye).multiplyScalar(-s); }; CK.seat(JETS[jetNow()]); g.add(b); }
   g.traverse(o => { o.frustumCulled = false; }); return g;
 }
 /* ---------- 표시기 그림 ---------- */
