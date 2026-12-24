@@ -9,7 +9,7 @@ export function shotUI(o) { // o: {$, cv, r, cam, draw, size, post, big, ex, ey,
   const shown = v => { hide = !v; $('rp').classList.toggle('no', hide); };
   const U = { get rec() { return !!rec; },
     open(f) { GM.recFlush(); const L = GM.rec.clips.slice(); if (f === 'pause') { const l = GM.recLast(); if (l) L.unshift(l); } if (!L.length) return; from = f; let b = 0; if (f !== 'pause') L.forEach((c, i) => { if (c.pri >= L[b].pri) b = i; }); RP.sp = 1; RP.cam = 'auto'; RY.open(L, b); shown(true); o.mode('replay'); paint(); },
-    close() { if (rec) stop(true); RY.close(); o.mode(from); },
+    close() { if (rec) stop(true); shut(); RY.close(); o.mode(from); },
     tick(dt) { const g = RY.update(dt), q = RP.c; if (RP.dirty || tw !== RP.play + '|' + RP.end) paint(); $('rpf').style.transform = `scaleX(${clamp((RP.t - q.t0) / (q.t1 - q.t0 - .02), 0, 1)})`; return g; },
     after(dt) { if (!rec) return; film(); if (RP.end && (tail += dt) > .45) stop(false); } };
   /* ---------- 글씨 도장 ---------- */

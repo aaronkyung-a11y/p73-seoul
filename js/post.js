@@ -37,7 +37,7 @@ void main(){vec2 u=vUv;vec4 le=vec4(0.);if(dr>.5){le=lens(u);u=clamp(u+le.xy,.00
   if(sp>.01){a=vec3(0);float j=hh(u*rs+tm)*.5;for(int i=0;i<7;i++){float k=(float(i)+j)/7.*sp*.075*smoothstep(.01,.35,r2*2.);a+=texture(t,u-d*k).rgb;}a/=7.;}
   else a=aa>.5?fx(u):texture(t,u).rgb;
   if(dm>.01||em>.01){float k=.005*(dm+em)*(r2*3.+.1);vec3 o=texture(t,u).rgb;a.r=max(0.,a.r+texture(t,u+d*k).r-o.r);a.b=max(0.,a.b+texture(t,u-d*k).b-o.b);}
-  if(sh>.01&&sp<.01){vec2 p=1./rs;vec3 m=wt(a),n0=wt(texture(t,u+vec2(p.x,0)).rgb),n1=wt(texture(t,u-vec2(p.x,0)).rgb),n2=wt(texture(t,u+vec2(0,p.y)).rgb),n3=wt(texture(t,u-vec2(0,p.y)).rgb);vec3 lo=min(m,min(min(n0,n1),min(n2,n3))),hi=max(m,max(max(n0,n1),max(n2,n3)));vec3 q=clamp(m+(m-(n0+n1+n2+n3)*.25)*sh*2.2,lo*.86,hi+(1.-hi)*.14*hi);q=min(q,vec3(.985));a=q/(1.-max(q.r,max(q.g,q.b)));}
+  if(sh>.01&&sp<.01){vec2 p=1./rs;vec3 m=wt(a),n0=wt(texture(t,u+vec2(p.x,0)).rgb),n1=wt(texture(t,u-vec2(p.x,0)).rgb),n2=wt(texture(t,u+vec2(0,p.y)).rgb),n3=wt(texture(t,u-vec2(0,p.y)).rgb);vec3 lo=min(m,min(min(n0,n1),min(n2,n3))),hi=max(m,max(max(n0,n1),max(n2,n3)));float sk=sh*(1.-smoothstep(.5,.78,max(hi.r,max(hi.g,hi.b))));/* 아주 밝은 불꽃에는 걸지 않는다. 걸면 톱니가 생긴다 */vec3 q=clamp(m+(m-(n0+n1+n2+n3)*.25)*sk*2.2,lo*.86,hi+(1.-hi)*.14*hi);q=min(q,vec3(.985));a=q/(1.-max(q.r,max(q.g,q.b)));}
   if(ak>.001){vec2 o=texture(ao,u).rg;float l=dot(a,vec3(.3,.6,.1)),k=ak*exp(-o.g*.00075)*(1.-smoothstep(1.2,5.,l));a*=mix(vec3(1.),mix(vec3(o.r),vec3(1.),.10*vec3(.9,1.,1.4)),k);}
   a=a*(1.-le.z)+a*le.w*.9;
   a+=texture(b,u).rgb*bl;if(ry>.001)a+=texture(r,u).rgb*ry;

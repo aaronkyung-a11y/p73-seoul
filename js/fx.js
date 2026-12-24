@@ -19,7 +19,7 @@ void main(){q=position.xy;c=iB;k=iC.xyw;vec3 R=vec3(viewMatrix[0][0],viewMatrix[
   vP=p;vR=R;vU2=Up;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(iB.a<=0.&&iC.x>98.)gl_Position=vec4(2,2,2,1);}`,
     fs: `in vec2 q;in vec4 c;flat in vec3 k;in vec3 vP;in vec3 vR,vU2;
 void main(){float r=length(q),t=k.z,s=k.y*63.;int y=int(k.x+.5);vec3 col=vec3(0);float a=0.;
-  if(y==3){float w=1.-abs(q.x);float e=w*w*smoothstep(-1.,-.2,q.y);col=c.rgb*(e+pow(w,8.)*1.6*step(-.6,q.y))*c.a;O=vec4(col,0.);return;}
+  if(y==3){float w=max(0.,1.-abs(q.x));/* 가장자리 표본은 1을 넘는다. 음수를 pow에 넣으면 흰 점이 찍힌다 */float e=w*w*smoothstep(-1.,-.2,q.y);col=c.rgb*(e+pow(w,8.)*1.6*step(-.6,q.y))*c.a;O=vec4(col,0.);return;}
   if(r>1.)discard;
   if(y==0){float n=fbm(q*1.9+s+vec2(0,-t*1.4))*1.25+vn(q*7.+s)*.22;float e=(1.-r*r)*1.5-t*1.35;float d=smoothstep(.15,.75,n*.95+e-.62);float h=clamp(n*1.25+(1.-t)*.95-r*.75-.25,0.,1.4);
     vec3 f=mix(vec3(.05,.028,.02),mix(vec3(2.4,.40,.05),vec3(6.2,3.2,.95),smoothstep(.55,1.15,h)),smoothstep(.22,.62,h));a=d*c.a*smoothstep(1.,.8,t)*smoothstep(3.,26.,distance(uCam,vP));col=f*c.rgb*a*(uNight>.5?.55:1.);a*=mix(.55,1.,t);}
