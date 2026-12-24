@@ -7,7 +7,7 @@ import { CU, CLOUD } from './clouds.js';
 const G = self.SeoulGeo;
 export const LAYER = { MAIN: 0, SHADOW: 1, REFLECT: 2, SHFAR: 3 };
 const mat = (o) => new T.ShaderMaterial({ glslVersion: T.GLSL3, uniforms: { ...U, ...CU, ...(o.u || {}) }, defines: { ...(W.shadows ? { SHADOWS: 1 } : {}), ...(o.d || {}) }, vertexShader: COMMON + o.vs, fragmentShader: COMMON + CLOUD + SHADOW + LIGHT + 'out vec4 O;\n' + o.fs, side: o.side ?? T.FrontSide, transparent: !!o.tr, depthWrite: o.dw ?? true, polygonOffset: !!o.po, polygonOffsetFactor: o.po || 0, polygonOffsetUnits: o.po || 0, blending: o.bl ?? T.NormalBlending });
-export const W = { D: null, shadows: true, R1: 2600, R0: 800, treeR: 620, cardR: 120, roadR: 2800, mats: {}, near: new Map(), far: [], roads: new Map(), trees: new Map(), scene: null, clear: [], pend: 0 };
+export const W = { D: null, shadows: true, R1: 2600, R0: 800, treeR: 620, cardR: 120, roadR: 2800, mats: {}, near: new Map(), far: [], roads: new Map(), trees: new Map(), fill: 2, scene: null, clear: [], pend: 0 };
 export { mat as makeMat };
 
 /* ---------- 읽기 ---------- */
@@ -37,7 +37,7 @@ export function startWorkers(buf, n = 2) {
   for (let i = 0; i < n; i++) { const w = new Worker(code); wk.push(w); ps.push(new Promise((ok, no) => { w.onerror = e => no(new Error('worker ' + e.message)); w.onmessage = e => { const m = e.data; if (m.t === 'ready') ok(); else if (m.t === 'done') { const f = jobs.get(m.id); jobs.delete(m.id); W.pend--; f && f(m.r); } }; })); w.postMessage({ t: 'init', buf: buf.slice(0), mask: W.mask, mw: W.MW, mh: W.MH, clear: W.clear }); }
   return Promise.all(ps);
 }
-const ask = (m) => new Promise(ok => { m.id = ++wid; jobs.set(m.id, ok); W.pend++; wk[wi++ % wk.length].postMessage(m); });
+const ask = (m) => new Promise(ok => { m.id = ++wid; jobs.set(m.id, ok); W.pend++; wk[(m.t === 'near' || m.t === 'tree' ? m.k + (m.k / 50 | 0) : wi++) % wk.length].postMessage(m); }); /* 같은 칸은 늘 같은 일꾼에게: 빈 땅 계산을 다시 쓴다 */
 
 /* ---------- 간판 ---------- */
 function signTex() {
@@ -86,12 +86,17 @@ vec3 pal(float s,float r){
 void main(){
   vec3 V=normalize(uCam-vP),N=vN;float st=vS.x,sd=vD.w/255.,ro=vS.y,kind=vD.z,L=vD.x,H=vD.y,sz=vS.z/2.5;
   float dist=distance(uCam,vP);vec3 alb=pal(st,sd),em=vec3(0);float rough=.82,metal=0.,ao=1.,gl=0.;
-  if(kind<.5||kind>2.5){
+  if(kind>5.5){ // 먼 저층 동네
+    float d=vD.y*.1,a=sd*6.28;vec2 q=N.y>.5?mat2(cos(a),sin(a),-sin(a),cos(a))*vP.xz:vec2(vUV.x+sd*90.,0.),g=q/vec2(13.,12.),i=floor(g),f=abs(fract(g)-.5);float fw=max(length(dFdx(g)),length(dFdy(g))),r=h21(i+floor(sd*77.)),on=step(r,.35+d*.9),bk=smoothstep(.45,.45-max(fw,.05),f.x)*(N.y>.5?smoothstep(.45,.45-max(fw,.05),f.y):1.)*on,fd=smoothstep(.55,1.6,fw);float c=h11(r*91.+3.);
+    vec3 rf=N.y>.5?(c<.24?vec3(.115,.27,.165):c<.52?vec3(.38,.37,.35):c<.72?vec3(.53,.52,.50):c<.88?vec3(.36,.19,.13):vec3(.20,.21,.22)):(c<.5?vec3(.40,.24,.17):vec3(.52,.48,.42));vec3 av=N.y>.5?vec3(.31,.30,.26):vec3(.42,.34,.27);
+    float cv=.80*(.35+d*.9);alb=mix(mix(vec3(.10,.10,.10),rf*(.8+.4*h11(r*37.)),bk),mix(vec3(.10,.10,.10),av,clamp(cv,0.,.85)),fd);ao=mix(.55+.45*bk,.86,fd);if(N.y<.5)ao*=.45+.55*smoothstep(-1.,7.,vUV.y);rough=.9;
+    if(uNight>.05){float w=step(.80,h21(floor(q/5.)+3.))*on;em+=vec3(1.,.70,.40)*uNight*mix(w*.55,.10*cv,smoothstep(.6,2.,fw*2.4))*(N.y>.5?.5:1.);em+=alb*uNight*cityL(vP)*.7;}
+  }else if(kind<.5||kind>2.5){
     float u=vUV.x,v=vUV.y;float px=max(length(vec2(dFdx(u),dFdy(u))),1e-3),py=max(length(vec2(dFdx(v),dFdy(v))),1e-3);
     {float bh=h11(sd*913.+H*.37);alb*=(.80+.38*bh)*mix(vec3(1.06,1.,.92),vec3(.93,1.,1.06),h11(bh*77.));}
     ao=mix(.40,1.,smoothstep(-2.,18.,v))*mix(.93,1.,vn(vec2(u*.35+sd*90.,v*.12)));
     float streak=vn(vec2(u*1.7+sd*50.,v*.05));alb*=.90+.16*streak*smoothstep(H,H*.4,v);
-    if(kind>2.5){alb*=.92;if(kind>3.5)alb=vS.z<1.5?vec3(.75,.52,.06):vec3(.08,.26,.52);}
+    if(kind>2.5){alb*=.92;if(kind>4.5){float c=h11(sd*77.);alb=c<.30?vec3(.62):c<.52?vec3(.035):c<.70?vec3(.26,.27,.28):c<.80?vec3(.44,.15,.03):c<.88?vec3(.05,.12,.30):vec3(.36,.05,.04);rough=.34;if(N.y<.5&&v>.93&&v<1.4){alb=vec3(.02,.024,.028);rough=.12;}ao=.55+.45*smoothstep(0.,.9,v);}else if(kind>3.5)alb=vS.z<1.5?vec3(.75,.52,.06):vec3(.08,.26,.52);}
     else if(v>.2&&v<H-.4){
       float fh=st<.5?2.9:st<1.5?3.9:st<3.5?3.4:3.6,bw=st<.5?3.9:st<1.5?1.55:st<2.5?3.1:st<3.5?2.6:3.2;
       float top=H-(st<.5?.9:.7);float nf=max(1.,floor(top/fh+.4)),fy=v/top*nf,fl=floor(fy),ff=fract(fy);fh=top/nf;
@@ -160,7 +165,7 @@ void main(){
     alb=mix(mix(vec3(.065,.072,.082),vec3(.185,.195,.21),r),vec3(.125,.132,.143),f)*(.8+.4*vn(vP.xz*1.3));rough=.62;
     if(uNight>.05)em+=alb*vec3(1.,.62,.3)*uNight*.22;
   }
-  if(kind<.5||kind>2.5){if(uWet>.01)alb*=1.-.16*uWet;if(uSnow>.01&&vUV.y>vD.y-.5)alb=mix(alb,vec3(.72,.76,.83),.8*uSnow);}else weather(alb,rough,vN.y,vP,1.);
+  if(kind<5.5&&(kind<.5||kind>2.5)){if(uWet>.01)alb*=1.-.16*uWet;if(uSnow>.01&&vUV.y>vD.y-.5)alb=mix(alb,vec3(.72,.76,.83),.8*uSnow);}else weather(alb,rough,vN.y,vP,1.);
   float sh=shadow(vP,vN);
   vec3 c=pbr(alb,rough,0.,N,V,vP,sh,ao);if(uWet>.5&&kind>.5&&kind<1.5)c+=cityL(vP)*uNight*uWet*.05;
   if(gl>.01){float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);fr=mix(fr,min(1.,fr+(st>.5&&st<1.5?.24:.05)),1.);c+=envGlass(reflect(-V,N),vP)*fr*gl*.9;}
@@ -215,14 +220,16 @@ void main(){
   M.ter.defines.NEAR = 1; M.terC = M.ter.clone(); M.terC.uniforms = { ...M.ter.uniforms, uTiles: W.uT, uHide: W.uH }; M.terC.defines = { ...M.ter.defines, COARSE: 1 };
   M.road = mat({
     po: -2,
-    vs: `in vec4 pos;in vec4 aA;in vec4 aB;out vec3 vP;out vec2 vQ;flat out vec3 vK;out vec2 vD;
-void main(){vec4 w=modelMatrix*vec4(pos.xyz,1.);vP=w.xyz;vQ=vec2(aA.z/100.,pos.w);vD=aA.xy/100.;vK=vec3(floor(aA.w/8.),mod(aA.w,8.),aB.x/8.);vec4 c=projectionMatrix*viewMatrix*w;c.z-=.0012*c.w/max(c.w*.02,1.);gl_Position=c;}`,
-    fs: `in vec3 vP;in vec2 vQ;flat in vec3 vK;in vec2 vD;
+    vs: `in vec4 pos;in vec4 aA;in vec4 aB;out vec3 vP;out vec2 vQ;flat out vec3 vK;out vec2 vD;out vec2 vJ;
+void main(){vec4 w=modelMatrix*vec4(pos.xyz,1.);vP=w.xyz;vJ=aB.yz*.5;vQ=vec2(aA.z/100.,pos.w);vD=aA.xy/100.;vK=vec3(floor(aA.w/8.),mod(aA.w,8.),aB.x/8.);vec4 c=projectionMatrix*viewMatrix*w;c.z-=.0012*c.w/max(c.w*.02,1.);gl_Position=c;}`,
+    fs: `in vec3 vP;in vec2 vQ;flat in vec3 vK;in vec2 vD;in vec2 vJ;
 float ln(float d,float w,float p){return clamp((w-abs(d))/p+.5,0.,1.);}
+float bx1(float f,float w,float p){return clamp(f/p+.5,0.,1.)*clamp((w-f)/p+.5,0.,1.);}
 void main(){
   float k=vK.x,hw=vK.z,x=vQ.x*hw,al=vQ.y;bool ow=mod(vK.y,2.)>.5;vec3 V=normalize(uCam-vP);float dist=distance(uCam,vP);
   float pw=max(length(vec2(dFdx(x),dFdy(x))),.004),pl=max(length(vec2(dFdx(al),dFdy(al))),.004);
   float n=vn(vP.xz*.8),n2=vn(vP.xz*6.);vec3 alb=k>6.5?vec3(.21,.18,.155):k>5.5?vec3(.36,.33,.30):vec3(.092,.094,.098)*(.80+.35*n+.14*n2);
+  if(k>7.5){if(min(vJ.x,vJ.y)<.6)discard;vec2 g=vec2(x,al)/.45;float fg=max(pw,pl)/.45,ed=smoothstep(.5,.42,abs(fract(g.x+step(.5,fract(g.y*.5))*.5)-.5))*smoothstep(.5,.42,abs(fract(g.y)-.5));alb=vec3(.245,.225,.205)*(.84+.22*n+.10*n2)*mix(mix(.8,1.,ed),.95,smoothstep(.3,1.,fg));alb=mix(alb,vec3(.44,.43,.41),ln(x-1.27,.10,pw));alb=mix(alb,vec3(.42,.30,.06),ln(x-.2,.14,pw)*.6);k=3.6;}
   if(k<3.5&&k>=0.)alb*=1.-.13*vn(vec2(x*1.4,al*.02));
   vec3 em=vec3(0);float rough=.86;
   if(k<3.5){
@@ -232,6 +239,10 @@ void main(){
     float li=side/lw,lf=(fract(li+.5)-.5)*lw,id=floor(li+.5);if(id>.5&&id<nl-.2&&dist<1400.){float ds=clamp((abs(fract(al/10.)-.5)*10.-2.5)/max(pl,.05)+.5,0.,1.);m=max(m,ln(lf,.07,pw)*ds);}
     if(!ow){float y=max(ln(abs(x)-.16,.07,pw),0.);col=mix(col,vec3(.80,.52,.06),y);m=max(m,y);}
     if(k<1.5&&k>.5&&ow){float b=ln(side-lw-.05,.10,pw);col=mix(col,vec3(.05,.17,.62),b);m=max(m,b);}
+    // 네거리: 안쪽은 차선을 지우고, 어귀에 횡단보도와 정지선을 긋는다
+    if(dist<1100.&&min(vJ.x,vJ.y)<16.){float a=vJ.x,b=vJ.y,in0=step(min(a,b),1.2);m*=1.-max(in0,smoothstep(9.4,9.2,min(a,b))*step(ed,hw-.9));
+      float cz=max(ln(a-3.9,1.9,pl)*step(8.,b),ln(b-3.9,1.9,pl)*step(8.,a))*step(.5,ed);float br=bx1(fract(x/.95),.5,pw/.95);m=max(m,cz*mix(br,.52,smoothstep(.5,1.4,pw/.95)));
+      float ap=ow?1.:step(.2,x),aq=ow?0.:step(.2,-x);m=max(m,max(ln(a-7.9,.22,pl)*step(8.,b)*ap,ln(b-7.9,.22,pl)*step(8.,a)*aq)*step(.5,ed));col=mix(col,vec3(.78),step(.01,cz));}
     alb=mix(alb,col,m*.82*(.75+.25*n2));
     // 달리는 차 흐름(멀리서)
     float far=smoothstep(330.,520.,dist);
@@ -339,12 +350,12 @@ export function stream(cam, fwd, sync) { // cam: 시점, fwd: 진행 방향(앞�
     if (!sync && W.pend > 5) break; let n = W.near.get(t);
     if (n && (n.busy || n.lod === lod || (n.lod === 0 && dd < W.R0 + 700))) continue;
     if (!n) W.near.set(t, n = { lod: -1, ready: false }); n.busy = true;
-    ps.push(ask({ t: 'near', k: t, lod }).then(r => { n.busy = false; if (n.dead) return; const was = !!n.mesh && n.mesh.visible; if (n.mesh) { W.scene.remove(n.mesh); n.mesh.geometry.dispose(); n.mesh = null; } n.lod = lod; n.ready = true; if (!r.I.length) return; const m = bldMesh(r, X0 + (t % TX) * TS + 250, Z0 + ((t / TX) | 0) * TS + 250, 500); m.layers.enable(LAYER.SHADOW); m.renderOrder = dd < 700 ? 0 : 1; m.visible = was; n.mesh = m; W.scene.add(m); }));
+    ps.push(ask({ t: 'near', k: t, lod, lv: W.fill }).then(r => { n.busy = false; if (n.dead) return; const was = !!n.mesh && n.mesh.visible; if (n.mesh) { W.scene.remove(n.mesh); n.mesh.geometry.dispose(); n.mesh = null; } n.lod = lod; n.ready = true; if (!r.I.length) return; const m = bldMesh(r, X0 + (t % TX) * TS + 250, Z0 + ((t / TX) | 0) * TS + 250, 500); m.layers.enable(LAYER.SHADOW); m.renderOrder = dd < 700 ? 0 : 1; m.visible = was; n.mesh = m; W.scene.add(m); }));
   }
   const rt = (map, R, kind, make, TS = G.TS, TX = G.TX, TZ = G.TZ) => {
     const L = []; const r = Math.ceil(R / TS), tx = Math.floor((cx - X0) / TS), tz = Math.floor((cz - Z0) / TS);
     for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const a = tx + i, b = tz + j; if (a < 0 || b < 0 || a >= TX || b >= TZ) continue; const wx = X0 + (a + .5) * TS - cx, wz = Z0 + (b + .5) * TS - cz, d = Math.hypot(wx, wz); if (d < R) L.push([b * TX + a, d - (wx * fwd.x + wz * fwd.z) * .5]); }
-    L.sort((a, b) => a[1] - b[1]); for (const [t] of L) { if (!sync && W.pend > 5) break; if (map.has(t)) continue; const n = {}; map.set(t, n); ps.push(ask({ t: kind, k: t }).then(r => { if (!n.dead) make(n, r, t); })); }
+    L.sort((a, b) => a[1] - b[1]); for (const [t] of L) { if (!sync && W.pend > 5) break; if (map.has(t)) continue; const n = {}; map.set(t, n); ps.push(ask({ t: kind, k: t, lv: W.fill }).then(r => { if (!n.dead) make(n, r, t); })); }
     for (const [t, n] of map) { const wx = X0 + (t % TX + .5) * TS - cx, wz = Z0 + (((t / TX) | 0) + .5) * TS - cz; if (Math.hypot(wx, wz) > R + 800) { n.dead = true; if (n.s) { W.tsc.remove(n.s); const h = n.s.geometry; h.index = null; h.attributes = {}; h.dispose(); const k = n.m[0].geometry; k.index = null; for (const a of ['position', 'normal', 'aC']) delete k.attributes[a]; } (n.m || []).forEach(m => { W.scene.remove(m); m.geometry.dispose(); }); map.delete(t); } }
   };
   rt(W.roads, W.roadR, 'road', (n, r, t) => {
