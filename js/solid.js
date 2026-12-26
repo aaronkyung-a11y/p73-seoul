@@ -12,6 +12,9 @@ in vec4 iF;out vec4 vF;
 #ifdef HERO
 out vec3 vH;
 #endif
+#ifdef USE_INSTANCING
+in vec3 iCol; // 차마다 다른 색: 흰 면에만 칠한다
+#endif
 out vec3 vP;out vec3 vN;out vec4 vC;out vec4 vM;out vec2 vU;out vec3 vL;
 void main(){mat4 m=modelMatrix;
 #ifdef USE_INSTANCING
@@ -21,6 +24,9 @@ m=m*instanceMatrix;
 vF=iF;
 #endif
 vec4 w=m*vec4(position,1.);vL=position;vP=w.xyz;vN=mat3(m)*aN.xyz;vC=aCol;
+#ifdef USE_INSTANCING
+if(aCol.r>.99&&aCol.g>.99&&aCol.b>.99)vC.rgb=iCol;
+#endif
 #ifdef HERO
 vH=aN.xyz;
 #endif

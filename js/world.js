@@ -2,7 +2,7 @@
 import * as T from './three.min.js';
 import { COMMON, SHADOW, LIGHT } from './glsl.js';
 import { treeGeo, treeMats } from './tree.js';
-import { U } from './env.js';
+import { U, CPU } from './env.js';
 import { CU, CLOUD } from './clouds.js';
 const G = self.SeoulGeo;
 export const LAYER = { MAIN: 0, SHADOW: 1, REFLECT: 2, SHFAR: 3 };
@@ -41,36 +41,31 @@ const ask = (m) => new Promise(ok => { m.id = ++wid; jobs.set(m.id, ok); W.pend+
 
 /* ---------- 간판 ---------- */
 function signTex() {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024; const g = c.getContext('2d', CPU);
   const w = ['약국', '치과의원', '노래연습장', '부동산', '김밥', '피시방', '호프', '영어학원', '편의점', '카페', '미용실', '한의원', '당구장', '분식', '치킨', '세탁소', '안경', '떡볶이', '국밥', '내과', '피부과', '태권도', '수학학원', '문구', '은행', '족발', '횟집', '냉면', '헬스', '삼겹살', '빵집', '꽃집', '서점', '사진관', '커피', '설렁탕', '정형외과', '필라테스', '만화카페', '독서실', '순대국', '갈비', '칼국수', '중화요리', '스터디', '만두', '이비인후과', '소아과', '공인중개', '마트', '찜질방', '포차', '곱창', '돈까스', '초밥', '요가', '네일', '철물점', '한정식', '옷수선', '열쇠', '감자탕', '해장국', '보쌈'];
   const bg = ['#c4161c', '#f4f2ea', '#123f8c', '#f2c200', '#0c7a3d', '#ffffff', '#1b1b1d', '#e8590c', '#7a1f6b', '#f7f7f7', '#0a6ebd', '#b3001b', '#ffd43b', '#2b2b2b', '#e9ecef', '#d6336c'];
   for (let i = 0; i < 64; i++) { const x = (i % 4) * 256, y = (i >> 2) * 64, b = bg[(i * 7 + (i >> 3)) % 16]; g.fillStyle = b; g.fillRect(x, y, 256, 64); const l = parseInt(b.slice(1), 16), lum = ((l >> 16) & 255) * .3 + ((l >> 8) & 255) * .59 + (l & 255) * .11; g.fillStyle = lum > 140 ? ['#b3001b', '#123f8c', '#1b1b1d', '#0c5c30'][i % 4] : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; let s = 46; g.font = `900 ${s}px "Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR",sans-serif`; const m = g.measureText(w[i]).width; if (m > 226) g.font = g.font.replace(s + 'px', Math.floor(s * 226 / m) + 'px'); g.fillText(w[i], x + 128, y + 34); }
   const t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; t.colorSpace = T.NoColorSpace; return t;
 }
-function digitTex() { const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 640, 96); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 92px Arial,sans-serif'; for (let i = 0; i < 10; i++) g.fillText(i, i * 64 + 32, 52); const t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.colorSpace = T.NoColorSpace; return t; }
+function digitTex() { const c = document.createElement('canvas'); c.width = 640; c.height = 96; const g = c.getContext('2d', CPU); g.fillStyle = '#000'; g.fillRect(0, 0, 640, 96); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 92px Arial,sans-serif'; for (let i = 0; i < 10; i++) g.fillText(i, i * 64 + 32, 52); const t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.colorSpace = T.NoColorSpace; return t; }
 
 /* ---------- 밤거리 불빛 지도: 실제 도로마다 가로등 띠를 긋는다 (20 m/픽셀) ---------- */
 function glowTex() {
-  const w = 1250, h = 750, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), D = W.D, sx = w / 25000, L = [[0, 1.5, 235], [1, 1.4, 225], [2, 1.2, 180], [3, 1.0, 120], [4, .9, 150], [5, .8, 60]]; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const P = L.map(() => new Path2D());
+  const w = 1250, h = 750, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', CPU), D = W.D, sx = w / 25000, L = [[0, 1.5, 235], [1, 1.4, 225], [2, 1.2, 180], [3, 1.0, 120], [4, .9, 150], [5, .8, 60]]; g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; const P = L.map(() => new Path2D());
   for (let t = 0; t < G.TX * G.TZ; t++) for (let i = D.r.o0[t]; i < D.r.o0[t + 1]; i++) { const k = Math.min(5, D.r.cl[i] & 15), v = G.rVerts(D, i, t), p = P[k]; for (let j = 0; j < v.length; j += 3) { const x = (v[j] - G.X0) * sx, y = (v[j + 2] - G.Z0) * sx; j ? p.lineTo(x, y) : p.moveTo(x, y); } }
   L.forEach(([k, lw, a], i) => { g.lineWidth = lw; g.strokeStyle = k < 4 ? `rgb(${a * .35 | 0},${a},0)` : `rgb(${a},${a * .12 | 0},0)`; g.stroke(P[i]); });
   const t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.colorSpace = T.NoColorSpace; return t;
 }
 /* ---------- 재질 ---------- */
 export function buildMaterials() {
-  W.tiles = new Uint8Array(25 * 15 * 4); const tt = new T.DataTexture(W.tiles, 25, 15, T.RGBAFormat, T.UnsignedByteType); tt.minFilter = tt.magFilter = T.NearestFilter; tt.needsUpdate = true; W.uT = { value: tt }; W.uH = { value: 1 }; U.uGl.value = glowTex();
+  W.tiles = new Uint8Array(25 * 15 * 4); const tt = new T.DataTexture(W.tiles, 25, 15, T.RGBAFormat, T.UnsignedByteType); tt.minFilter = tt.magFilter = T.NearestFilter; tt.needsUpdate = true; W.uT = { value: tt }; W.uH = { value: 1 }; W.uM = { uMask: { value: null }, uSat: { value: null }, uSatF: { value: null } }; // 지도 그림은 다 내려받은 뒤 initWorld에서 끼운다
   const M = W.mats;
   M.bld = mat({
-    u: { uSign: { value: signTex() }, uDig: { value: digitTex() } },
-    vs: `in vec4 aW;in vec4 aN;in vec4 aC;
-#ifdef FAR
-uniform sampler2D uTiles;uniform float uHide;
-#endif
+    u: { uSign: { value: signTex() }, uDig: { value: digitTex() }, uTiles: W.uT, uHide: W.uH, uFar: { value: 0 } }, // 가까운 것과 먼 것은 값(uFar)만 다르다: 정의를 나누면 같은 코드를 두 번 번역하게 된다
+    vs: `in vec4 aW;in vec4 aN;in vec4 aC;uniform sampler2D uTiles;uniform float uHide,uFar;
 out vec3 vP;out vec2 vUV;flat out vec4 vD;flat out vec3 vN;flat out vec4 vS;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vUV=aW.xy*.1;vD=vec4(aW.zw*.1,aN.w,aC.y);vN=normalize(aN.xyz);float s=aC.x;vS=vec4(mod(s,16.),floor(s/16.),aC.z,0.);gl_Position=projectionMatrix*viewMatrix*w;
-#ifdef FAR
-  {float k=aC.w-1.;vec2 b=floor((modelMatrix[3].xz-vec2(-11500.,-7500.))/5000.);ivec2 c=ivec2(b)*5+ivec2(int(mod(k,5.)),int(floor(k/5.)));if(uHide>.5&&texelFetch(uTiles,c,0).r>.5)gl_Position=vec4(2.,2.,2.,1.);}
-#endif
+  if(uFar>.5){float k=aC.w-1.;vec2 b=floor((modelMatrix[3].xz-vec2(-11500.,-7500.))/5000.);ivec2 c=ivec2(b)*5+ivec2(int(mod(k,5.)),int(floor(k/5.)));if(uHide>.5&&texelFetch(uTiles,c,0).r>.5)gl_Position=vec4(2.,2.,2.,1.);}
 }`,
     fs: `in vec3 vP;in vec2 vUV;flat in vec4 vD;flat in vec3 vN;flat in vec4 vS;uniform sampler2D uSign,uDig;
 float bx(float f,float a,float b,float w){return clamp((f-a)/w+.5,0.,1.)*clamp((b-f)/w+.5,0.,1.);}
@@ -171,27 +166,21 @@ void main(){
   if(gl>.01){float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);fr=mix(fr,min(1.,fr+(st>.5&&st<1.5?.24:.05)),1.);c+=envGlass(reflect(-V,N),vP)*fr*gl*.9;}
   O=vec4(aerial(c+em,vP),1.);
 }` });
-  M.bldFar = M.bld.clone(); M.bldFar.uniforms = { ...M.bld.uniforms, uTiles: W.uT, uHide: W.uH }; M.bldFar.defines = { ...M.bld.defines, FAR: 1 };
+  M.bldFar = M.bld.clone(); M.bldFar.uniforms = { ...M.bld.uniforms, uFar: { value: 1 } };
   M.ter = mat({
-    u: { uMask: { value: W.tMask }, uSat: { value: W.tNear }, uSatF: { value: W.tFar } },
+    u: { ...W.uM, uTiles: W.uT, uHide: W.uH, uCo: { value: 0 }, uNr: { value: 1 } }, // uCo: 성긴 지형, uNr: 물 자리를 비우는 본도시
     vs: `in vec3 aN;out vec3 vP;out vec3 vN;
-#ifdef COARSE
-in vec2 aT;uniform sampler2D uTiles;uniform float uHide;
-#endif
+in vec2 aT;uniform sampler2D uTiles;uniform float uHide,uCo;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;vN=aN;gl_Position=projectionMatrix*viewMatrix*w;
-#ifdef COARSE
-  if(uHide>.5&&texelFetch(uTiles,ivec2(aT),0).g>.5)gl_Position=vec4(2.,2.,2.,1.);
-#endif
+  if(uCo>.5&&uHide>.5&&texelFetch(uTiles,ivec2(aT),0).g>.5)gl_Position=vec4(2.,2.,2.,1.);
 }`,
-    fs: `in vec3 vP;in vec3 vN;uniform sampler2D uMask,uSat,uSatF;
+    fs: `in vec3 vP;in vec3 vN;uniform sampler2D uMask,uSat,uSatF;uniform float uNr;
 void main(){
   vec2 q=vP.xz;vec3 V=normalize(uCam-vP),N=normalize(vN);float dist=distance(uCam,vP);
   vec2 un=(q-vec2(${G.X0}.,${G.Z0}.))/vec2(25000.,15000.),uf=(q-vec2(${G.FX0}.,${G.FZ0}.))/vec2(44000.,41000.);
   bool inn=un.x>0.&&un.x<1.&&un.y>0.&&un.y<1.;
   vec3 m=inn?texture(uMask,un).rgb:vec3(0);
-#ifdef NEAR
-  if(m.b>.5)discard;
-#endif
+  if(uNr>.5&&m.b>.5)discard;
   vec3 s=inn?texture(uSat,un).rgb:texture(uSatF,uf).rgb;s*=s;
   float n1=vn(q*.9),n2=vn(q*.13),n3=vn(q*5.);
   float lum=dot(s,vec3(.33));vec3 alb;float ao=1.;
@@ -216,8 +205,7 @@ void main(){
   if(uNight>.05&&inn){float ur=(1.-fo)*(1.-ga*.8);c+=min(alb,vec3(.2))*uNight*(cityL(vP)*3.2+vec3(1.,.8,.6)*.10*ur*n2);if(dist>2400.){float k=h21(floor(q/14.));c+=vec3(1.,.70,.40)*step(.86,k)*ur*uNight*.55*smoothstep(2400.,4500.,dist);}}
   O=vec4(aerial(c,vP),1.);
 }` });
-  M.terFar = M.ter.clone(); Object.assign(M.terFar.uniforms, M.ter.uniforms);
-  M.ter.defines.NEAR = 1; M.terC = M.ter.clone(); M.terC.uniforms = { ...M.ter.uniforms, uTiles: W.uT, uHide: W.uH }; M.terC.defines = { ...M.ter.defines, COARSE: 1 };
+  M.terFar = M.ter.clone(); M.terFar.uniforms = { ...M.ter.uniforms, uNr: { value: 0 } }; M.terC = M.ter.clone(); M.terC.uniforms = { ...M.ter.uniforms, uCo: { value: 1 } };
   M.road = mat({
     po: -2,
     vs: `in vec4 pos;in vec4 aA;in vec4 aB;out vec3 vP;out vec2 vQ;flat out vec3 vK;out vec2 vD;out vec2 vJ;
@@ -321,7 +309,7 @@ export function structGeo(p, n, c, m, i, uv) { const g = new T.BufferGeometry();
 
 /* ---------- 스트리밍 ---------- */
 export async function initWorld(scene) {
-  W.scene = scene; buildMaterials(); terrainTiles(scene);
+  W.scene = scene; if (!W.mats.bld) buildMaterials(); W.uM.uMask.value = W.tMask; W.uM.uSat.value = W.tNear; W.uM.uSatF.value = W.tFar; U.uGl.value = glowTex(); terrainTiles(scene);
   const sky = new T.Mesh(new T.SphereGeometry(1, 48, 32), W.mats.sky); sky.frustumCulled = false; sky.renderOrder = 90; sky.layers.enable(LAYER.REFLECT); scene.add(sky); W.sky = sky;
   // 나무 기본형
   W.treeGeo = treeGeo();

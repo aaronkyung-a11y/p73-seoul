@@ -1,5 +1,6 @@
 /* 시간대별 빛과 하늘 색. 한 곳에서 관리해 모든 재질이 같은 공기를 공유한다. */
 import * as T from './three.min.js';
+export const CPU = { willReadFrequently: true }; // 무늬용 2D 캔버스는 CPU로 그린다: 그래픽 장치가 번역으로 바쁠 때 기다리지 않게
 const v = (a, b, c) => new T.Vector3(a, b, c);
 const dir = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return v(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
 export const TIMES = {
