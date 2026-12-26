@@ -1,12 +1,12 @@
 // 나무: 속이 찬 수관 + 줄기 + 가장자리 잎 뭉치(알파 카드). 가까운 타일만 잎 카드를 그린다
-import * as T from './three.min.js';
+import * as T from './three.min.js'; import { CPU } from './env.js';
 let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 function leaf(g, x, y, l, w, a, v) { g.save(); g.translate(x, y); g.rotate(a); const c = v * 255 | 0; g.fillStyle = `rgb(${c},${c},${c})`; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -w * 1.5, l, 0); g.quadraticCurveTo(0, w * 1.5, -l, 0); g.fill(); g.restore(); }
 function tex(c, rep) { const t = new T.CanvasTexture(c); t.flipY = false; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.colorSpace = T.NoColorSpace; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 2; return t; }
 export function leafTex() {
-  const N = 256, a = document.createElement('canvas'); a.width = a.height = N; let g = a.getContext('2d');
+  const N = 256, a = document.createElement('canvas'); a.width = a.height = N; let g = a.getContext('2d', CPU);
   for (let i = 0; i < 230; i++) { const r = Math.pow(R(), .62) * .445 * N, u = R() * 6.283, k = i / 230; leaf(g, N / 2 + Math.cos(u) * r, N / 2 + Math.sin(u) * r, 9 + R() * 8, 4.5 + R() * 3, u + (R() - .5) * 2.4, .34 + .5 * k + .16 * R()); }
-  const b = document.createElement('canvas'); b.width = b.height = N; g = b.getContext('2d'); g.fillStyle = '#2b2b2b'; g.fillRect(0, 0, N, N);
+  const b = document.createElement('canvas'); b.width = b.height = N; g = b.getContext('2d', CPU); g.fillStyle = '#2b2b2b'; g.fillRect(0, 0, N, N);
   for (let i = 0; i < 620; i++) { const x = R() * N, y = R() * N, k = i / 620, l = 9 + R() * 8, w = 4.5 + R() * 3, t = R() * 6.283, v = .22 + .56 * k + .2 * R(); for (const dx of [0, -N, N]) for (const dy of [0, -N, N]) if (x + dx > -20 && x + dx < N + 20 && y + dy > -20 && y + dy < N + 20) leaf(g, x + dx, y + dy, l, w, t, v); }
   return [tex(a), tex(b, 1)];
 }

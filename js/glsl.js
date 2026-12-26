@@ -7,7 +7,8 @@ uniform float uFogD,uFogK,uNight,uTime,uCloud,uWet,uSnow,uBolt;
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h22(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xx+q.yz)*q.zy);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// 네 귀퉁이의 h21을 한 번에: 값은 같고 번역할 코드가 짧다
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 X=fract((i.xxxx+vec4(0,1,0,1))*.1031),Y=fract((i.yyyy+vec4(0,0,1,1))*.1031),d=X*(Y+33.33)+Y*(X+33.33)+X*(X+33.33),h=fract(((X+d)+(Y+d))*(X+d));h.xy=mix(h.xy,h.zw,f.y);return mix(h.x,h.y,f.x);}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
 // 날씨가 겉면에 남기는 것: 젖으면 어둡고 반들거리며 웅덩이가 고이고, 위를 보는 면에는 눈이 쌓인다
 void weather(inout vec3 a,inout float ro,float up,vec3 p,float snowK){

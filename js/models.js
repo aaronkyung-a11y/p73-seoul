@@ -1,5 +1,5 @@
 /* 기체 모델: 해동청(아군), 검은 연(적), 대공포, 보스 3종. 앞은 -Z */
-import * as T from './three.min.js';
+import * as T from './three.min.js'; import { CPU } from './env.js';
 import { Build, PAT, solidMat } from './solid.js';
 import { W, LAYER, makeMat } from './world.js';
 import { SPEC } from './eagle.js'; import { JETS, jetGeo, okJet } from './jets.js'; import { buildFlanker, FS, PAL } from './flanker.js'; import { buildCrane, CR } from './crane.js'; import { buildArm, buildKit, canard, PART, prep, useJet } from './upgrades.js';
@@ -55,7 +55,7 @@ export function buildModels() {
 }
 /* 도장: 위에서 내려 비춘 그림. 두 톤 회색 위장, 기번, 방패연 문장, 주의 표시, 그을음 */
 function heroMat(J) {
-  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), k = SPEC.K * J.sx, kz = SPEC.K * J.sz, X = x => (x * k + 3.5) / 7 * N, Z = z => ((z - 9.9) * kz + 5.1) / 10.2 * N, sx = v => v * k / 7 * N, sz = v => v * kz / 10.2 * N, nx = J.nx || .45;
+  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', CPU), k = SPEC.K * J.sx, kz = SPEC.K * J.sz, X = x => (x * k + 3.5) / 7 * N, Z = z => ((z - 9.9) * kz + 5.1) / 10.2 * N, sx = v => v * k / 7 * N, sz = v => v * kz / 10.2 * N, nx = J.nx || .45;
   const blob = (p, f) => { g.fillStyle = f; g.filter = 'blur(5px)'; g.beginPath(); p.forEach(([x, z], i) => { const q = p[(i + 1) % p.length], m = [(x + q[0]) / 2, (z + q[1]) / 2]; i ? 0 : g.moveTo(X((p[p.length - 1][0] + x) / 2), Z((p[p.length - 1][1] + z) / 2)); g.quadraticCurveTo(X(x), Z(z), X(m[0]), Z(m[1])); }); g.fill(); g.filter = 'none'; };
   const dk = 'rgba(124,133,142,.95)'; blob([[-1.2, 2.2], [1.3, 2.6], [1.2, 5], [.2, 6.4], [-1.1, 5.2]], dk); blob([[.6, 7.6], [2.6, 8.6], [3.9, 11], [3.2, 13.2], [1.6, 12.4], [.4, 10]], dk); blob([[-2.6, 9.2], [-1.4, 11.2], [-2.2, 14.6], [-3.9, 15.6], [-4.2, 12.6]], dk); blob([[4.6, 12.6], [6.8, 13.4], [6.8, 15.8], [5.2, 15.6]], dk); blob([[-6.8, 13], [-5.4, 13.2], [-5.6, 15.8], [-6.8, 15.8]], dk); blob([[-.9, 12.6], [1.6, 13.6], [1.9, 16.6], [.2, 17.6], [-1.3, 15.6]], dk);
   g.fillStyle = 'rgba(60,64,69,.95)'; g.beginPath(); g.moveTo(X(-.42), Z(2.1)); g.lineTo(X(.42), Z(2.1)); g.lineTo(X(.55), Z(3.7)); g.lineTo(X(-.55), Z(3.7)); g.fill(); // 눈부심 막이

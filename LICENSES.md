@@ -21,7 +21,7 @@ Freesound의 CC0 공개 녹음을 섞어 만들었습니다.
 
 ## 프로그램과 글꼴
 
-- `js/three.min.js`: [three.js](https://threejs.org) (필요한 부분만 묶음), MIT License, © three.js authors
+- `js/three.min.js`: [three.js](https://threejs.org) (필요한 부분만 묶고, 직접 쓴 셰이더가 앞뒷면과 투명 여부로 나뉘어 번역되지 않게 두 곳을 고침), MIT License, © three.js authors
 - `js/earcut.min.js`: [earcut](https://github.com/mapbox/earcut), ISC License, © Mapbox
 - 글꼴: Black Han Sans, IBM Plex Sans KR (SIL Open Font License 1.1), Google Fonts에서 불러옵니다.
 

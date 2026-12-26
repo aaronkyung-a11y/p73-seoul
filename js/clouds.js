@@ -19,7 +19,7 @@ float wor(vec3 x,int n){vec3 p=x*float(n);ivec3 i=ivec3(floor(p));vec3 f=fract(p
 void main(){vec2 px=floor(vUv*528.);vec2 t=floor(px/66.),q=(px-t*66.-1.+.5)/64.;float s=(t.x+t.y*8.+.5)/64.;vec3 p=fract(vec3(q,s));
   float pf=.5+.5*(per(p,4)*1.+per(p,8)*.5+per(p,16)*.25+per(p,32)*.12)*1.05;float wf=wor(p,4)*.625+wor(p,8)*.25+wor(p,16)*.125;float pw=mix(wf,1.,clamp(pf,0.,1.));
   float d=wor(p,8)*.6+wor(p,16)*.28+wor(p,30)*.12;O=vec4(clamp((pw-.45)/.55,0.,1.),clamp(d,0.,1.),pf,wf);}`);
-  pass(r, gen, at); gen.dispose(); C.u = { uN3: { value: at.texture }, uO: { value: new T.Vector2() }, uCov: { value: .5 }, uDen: { value: 1 }, uT: { value: 0 }, uSt: { value: C.steps }, uSunDir: U.uSunDir, uSunCol: U.uSunCol, uZen: U.uZen, uHor: U.uHor, uGlow: U.uGlow, uAmbU: U.uAmbU, uAmbD: U.uAmbD, uCam: { value: new T.Vector3() }, uFogD: U.uFogD, uFogK: U.uFogK, uNight: U.uNight, uTime: U.uTime, uCloud: U.uCloud };
+  C.gen = gen; C.u = { /* 잡음은 첫 채우기 때 굽는다: 여기서 그리면 번역이 끝날 때까지 화면이 멈춘다 */ uN3: { value: at.texture }, uO: { value: new T.Vector2() }, uCov: { value: .5 }, uDen: { value: 1 }, uT: { value: 0 }, uSt: { value: C.steps }, uSunDir: U.uSunDir, uSunCol: U.uSunCol, uZen: U.uZen, uHor: U.uHor, uGlow: U.uGlow, uAmbU: U.uAmbU, uAmbD: U.uAmbD, uCam: { value: new T.Vector3() }, uFogD: U.uFogD, uFogK: U.uFogK, uNight: U.uNight, uTime: U.uTime, uCloud: U.uCloud };
   C.m = raw(C.u, COMMON + `in vec2 vUv;out vec4 O;uniform sampler2D uN3;uniform vec2 uO;uniform float uCov,uDen,uT,uSt;
 const float H0=1350.,H1=3100.;
 vec4 sl(vec2 u,float s){s=mod(s,64.);vec2 o=vec2(mod(s,8.),floor(s/8.));return textureLod(uN3,(o*66.+1.+u*64.)/528.,0.);}
@@ -41,6 +41,7 @@ void main(){float az=vUv.x*2.*PI,el=pow(vUv.y,1./.6)*PI*.5;vec3 d=vec3(cos(az)*c
       vec3 s=(sun+am)*r*SIG*ds;float ex=exp(-r*SIG*ds);S+=Tr*s/(max(r*SIG*ds,1e-5))*(1.-ex);wd+=Tr*(1.-ex)*t;ws+=Tr*(1.-ex);Tr*=ex;if(Tr<.012){Tr=0.;break;}}t+=ds;}
   if(ws>.001){float dist=wd/ws,f=1.-exp(-dist*min(uFogD,2.6e-4)*.36);vec3 a=sky(normalize(vec3(d.x,max(d.y*.6,.02),d.z)));S=mix(S,a*(1.-Tr),f);}
   O=vec4(S,Tr);}`);
+  C.cp = raw({ t: { value: null } }, 'precision highp float;in vec2 vUv;out vec4 O;uniform sampler2D t;void main(){O=textureLod(t,vUv,0.);}');
   resize(C.w, C.h);
 }
 function resize(w, h) { C.t.forEach(t => t.dispose()); C.t = [0, 1, 2].map(() => { const t = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, wrapS: T.RepeatWrapping }); t.scissorTest = true; return t; }); C.w = w; C.h = h; C.row = 0; if (C.ok) { C.ok = 0; fill({ x: C.o[C.k].x, z: C.o[C.k].y }); } }
@@ -49,8 +50,8 @@ export const CU = { uCla: { value: null }, uClb: { value: null }, uClo: { value:
 function strip(i, a, n) { const t = C.t[i], y = Math.floor(C.h * a / n), y1 = Math.floor(C.h * (a + 1) / n); t.scissor.set(0, y, C.w, y1 - y); C.u.uO.value.copy(C.o[i]); C.u.uSt.value = C.steps; pass(C.r, C.m, t); }
 function bind() { const a = C.k, b = (C.k + 1) % 3; CU.uCla.value = C.t[a].texture; CU.uClb.value = C.t[b].texture; CU.uClo.value.set(C.o[a].x, C.o[a].y, C.o[b].x, C.o[b].y); }
 /* 시간대가 바뀌면 처음부터 전부 채운다. 한 번에 다 그리면 기기가 멈칫하므로 띠로 나눈다 */
-let tok = 0; export async function fill(cam, wait) { const me = ++tok, p = { cov: cur.W.cov ?? PRE[cur.name].cov, den: cur.W.den ?? PRE[cur.name].den }, nm = cur.key; C.busy = true; C.u.uCov.value = p.cov; C.u.uDen.value = p.den; C.u.uT.value = U.uTime.value; C.row = 0; const a = (C.k + 2) % 3; C.o[a].set(cam.x, cam.z); const n = wait ? 16 : 1; for (let i = 0; i < n; i++) { strip(a, i, n); if (wait) { await wait(); if (me !== tok) return; } }
-  const b = (a + 1) % 3; C.o[b].copy(C.o[a]); C.t[b].scissor.set(0, 0, C.w, C.h); C.cp ||= raw({ t: { value: null } }, 'precision highp float;in vec2 vUv;out vec4 O;uniform sampler2D t;void main(){O=textureLod(t,vUv,0.);}'); C.cp.uniforms.t.value = C.t[a].texture; pass(C.r, C.cp, C.t[b]); C.k = a; C.name = nm; C.ok = 1; C.busy = false; CU.uClf.value = 0; bind(); }
+let tok = 0; export async function fill(cam, wait) { if (C.gen) { pass(C.r, C.gen, C.atlas); C.gen.dispose(); C.gen = null; } const me = ++tok, p = { cov: cur.W.cov ?? PRE[cur.name].cov, den: cur.W.den ?? PRE[cur.name].den }, nm = cur.key; C.busy = true; C.u.uCov.value = p.cov; C.u.uDen.value = p.den; C.u.uT.value = U.uTime.value; C.row = 0; const a = (C.k + 2) % 3; C.o[a].set(cam.x, cam.z); const n = wait ? 16 : 1; for (let i = 0; i < n; i++) { strip(a, i, n); if (wait) { await wait(); if (me !== tok) return; } }
+  const b = (a + 1) % 3; C.o[b].copy(C.o[a]); C.t[b].scissor.set(0, 0, C.w, C.h); C.cp.uniforms.t.value = C.t[a].texture; pass(C.r, C.cp, C.t[b]); C.k = a; C.name = nm; C.ok = 1; C.busy = false; CU.uClf.value = 0; bind(); }
 export function updateClouds(cam) { if (!C.ok || C.busy || C.name !== cur.key) return; const nx = (C.k + 2) % 3; if (C.row === 0) { C.o[nx].set(cam.x, cam.z); C.u.uT.value = U.uTime.value; } strip(nx, C.row, C.n); C.row++; CU.uClf.value = C.row / C.n; if (C.row >= C.n) { C.row = 0; C.k = (C.k + 1) % 3; CU.uClf.value = 0; } bind(); }
 export const CLOUD = /* glsl */`
 uniform sampler2D uCla,uClb;uniform vec4 uClo;uniform float uClf;

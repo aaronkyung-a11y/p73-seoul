@@ -44,7 +44,7 @@ function gateBase(B, w, d, h, arches, bat = .92) { // 홍예가 뚫린 석축
 }
 
 export function buildLandmarks(scene, P) {
-  const mat = W.mats.lm = solidMat({ side: T.DoubleSide }), cells = new Map(), add = (n, B, x, z, o = {}) => { const y = o.y ?? at(x, z), k = Math.floor((x + 11500) / 4200) * 50 + Math.floor((z + 7500) / 4200); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push([B, new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), o.ry || 0), new T.Vector3(1, 1, 1))]); if (n) LM.push({ n, x, z, y, r: o.r || 60, sub: o.sub || '' }); };
+  const mat = W.mats.lm ||= solidMat({ side: T.DoubleSide }), cells = new Map(), add = (n, B, x, z, o = {}) => { const y = o.y ?? at(x, z), k = Math.floor((x + 11500) / 4200) * 50 + Math.floor((z + 7500) / 4200); let c = cells.get(k); if (!c) cells.set(k, c = []); c.push([B, new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), o.ry || 0), new T.Vector3(1, 1, 1))]); if (n) LM.push({ n, x, z, y, r: o.r || 60, sub: o.sub || '' }); };
   let B;
   /* N서울타워 */
   B = new Build(); B.hex(0xbdb8ae, .5).mat(.6, 0, 0, GLASS).lathe([[33, -3], [33, 4], [30, 4.2]], 40).hex(0x9c988f).mat(.8).lathe([[30, 4.2], [.01, 4.3]], 40).hex(0xcfcac0, .8).mat(.5, 0, 0, GLASS).lathe([[13, 4], [13, 10], [12, 10.2], [.01, 10.4]], 32);

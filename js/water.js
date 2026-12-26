@@ -25,12 +25,8 @@ for (const c of CAS) {
 }
 const hf = (w, h, o = {}) => new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter, ...o });
 export const uW = { uC0: { value: null }, uC1: { value: null }, uC2: { value: null }, uC3: { value: null }, uWv: { value: 1 }, uSim: { value: null }, uSimO: { value: new T.Vector4() }, uRef: { value: null }, uRefM: { value: new T.Matrix4() }, uFov: { value: new T.Vector2(1, 1) }, uFwd: { value: new T.Vector3() }, uRefOn: { value: 0 }, uMaskW: { value: null }, uFlow: { value: new T.Vector2() }, uBt: { value: [0, 1, 2].map(() => new T.Vector4(1e6, 1e6, 1, 0)) } };
-export function initWater(scene, shoreMat) {
-  const D = W.D.water, n = D.v.length / 2, P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P[i * 3] = D.v[i * 2] / 2; P[i * 3 + 1] = D.h[i] / 10; P[i * 3 + 2] = D.v[i * 2 + 1] / 2; }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); const I = D.i.slice(); // 위를 보도록 감김 방향 통일
-  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3; if ((P[b] - P[a]) * (P[c + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[c] - P[a]) > 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } } g.setIndex(new T.BufferAttribute(I, 1));
-  uW.uMaskW.value = W.tMask;
-  const m = W.mats.water = makeMat({
+export function waterMat() {
+  return W.mats.water = makeMat({
     u: uW,
     vs: `out vec3 vP;void main(){vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     fs: `in vec3 vP;uniform sampler2D uC0,uC1,uC2,uC3,uSim,uRef,uMaskW;uniform float uWv;uniform vec4 uSimO;uniform mat4 uRefM;uniform vec2 uFov,uFlow;uniform vec3 uFwd;uniform float uRefOn;uniform vec4 uBt[3];
@@ -80,6 +76,13 @@ void main(){
   if(foam>.01){float t=vn(q*3.1+uTime*.2)*.6+vn(q*9.)*.4;float k=smoothstep(1.-foam,1.35-foam*.6,t+.18);col=mix(col,vec3(.62,.66,.66)*(irr*.75),k*.8);}
   O=vec4(aerial(col,vP),1.);
 }` });
+}
+export function initWater(scene, shoreMat) {
+  const D = W.D.water, n = D.v.length / 2, P = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P[i * 3] = D.v[i * 2] / 2; P[i * 3 + 1] = D.h[i] / 10; P[i * 3 + 2] = D.v[i * 2 + 1] / 2; }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); const I = D.i.slice(); // 위를 보도록 감김 방향 통일
+  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3; if ((P[b] - P[a]) * (P[c + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[c] - P[a]) > 0) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; } } g.setIndex(new T.BufferAttribute(I, 1));
+  uW.uMaskW.value = W.tMask;
+  const m = W.mats.water || waterMat();
   const mesh = new T.Mesh(g, m); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 5; scene.add(mesh); S.mesh = mesh;
   // 파랑 렌더 타깃
   for (const c of CAS) { c.rt = hf(c.N, c.N, { wrapS: T.RepeatWrapping, wrapT: T.RepeatWrapping, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, anisotropy: 4 }); c.m = raw(c.u, `uniform vec4 uW[${NWV}];uniform float uL;void main(){vec2 p=vUv*uL;vec2 s=vec2(0);float h=0.;for(int i=0;i<${NWV};i++){vec4 w=uW[i];float t=dot(w.xy,p)-w.w;h+=w.z*cos(t);s-=w.xy*w.z*sin(t);}O=vec4(s,dot(s,s),h);}`); }
